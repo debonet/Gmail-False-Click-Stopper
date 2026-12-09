@@ -1,4 +1,4 @@
-/* Gmail False Click Stopper 1.1.2 — actual in-flow row expansion, no row translations. */
+/* Gmail False Click Stopper 1.1.3 — actual in-flow row expansion, no row translations. */
 (() => {
   'use strict';
   // @implements s-x6ew1e@bcc1514
@@ -388,17 +388,22 @@
   // @implements s-xtrmtj@77511d0
   // @implements s-32y0yq@bfaa691
   // @implements s-muddzb@580fb4e
+  // @implements s-iu8kcc@1ddae39
   // @tested-by #t-8ujc79
   // @tested-by #t-avuhrg
-  function fReset() {
+  // @tested-by #t-q2zp3d
+  function fReset(bPreserveDeletionFade=false) {
     for(const aGrowState of [...aGrowingRow.values()]) {
       fFinishGrow(aGrowState);
     }
-    for(const aGapState of [...setGap])fRemoveGap(aGapState);
+    if(!bPreserveDeletionFade) {
+      for(const aGapState of [...setGap])fRemoveGap(aGapState);
+    }
     if(idAnimationFrame) {
       cancelAnimationFrame(idAnimationFrame);
       idAnimationFrame=0;
     }
+    if(bPreserveDeletionFade&&setGap.size)fSchedule();
   }
   function fSnapshot(aEntry) {
     if(!aGrowingRow.has(aEntry.row)) {
@@ -494,7 +499,7 @@
         &&vNextEntry.length>0
         &&Math.max(vPreviousEntry.length,vNextEntry.length)>2);
     if(bBulk) {
-      fReset();
+      fReset(true);
       vPreviousMessageEntry=vNextEntry;
       vNextEntry.forEach(fSnapshot);
       return;
@@ -503,7 +508,7 @@
       vPreviousEntry,vNextEntry,aMatchedEntry,
     );
     if(vMovedEntry.length>cChangeLimit) {
-      fReset();
+      fReset(true);
       vPreviousMessageEntry=vNextEntry;
       vNextEntry.forEach(fSnapshot);
       return;

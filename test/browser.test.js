@@ -230,7 +230,7 @@ fAfter(async () => {
   aAssert.equal(bFutureGrowFinished, true);
 });
 
-/* {#t-q2zp3d} */ test('a configured deletion fade survives Gmail replacing its table section', async () => {
+/* {#t-q2zp3d} */ test('a configured deletion fade survives Gmail replacing the message list', async () => {
   // @proves s-iu8kcc@1ddae39
   // @proves s-518aou@d207dff
   await fpxEvaluate(`chrome.storage.local.set({msGrow:100,msFade:2000})`);
@@ -239,10 +239,12 @@ fAfter(async () => {
   await fpxEvaluate(`document.querySelector('[data-legacy-thread-id="fade-duration"]').remove()`);
   await fpDelay(50);
   const rInitialLeft = await fpxEvaluate(`document.querySelector('[data-gsl-visual]').getBoundingClientRect().left`);
-  await fpxEvaluate(`(() => { const eOldBody=document.querySelector('#list'); const eNewBody=document.createElement('tbody'); eNewBody.id='list'; eNewBody.style.transform='translateX(24px)'; [...eOldBody.querySelectorAll('tr.zA')].forEach(eRow=>eNewBody.append(eRow)); eOldBody.replaceWith(eNewBody); })()`);
+  await fpxEvaluate(`(() => { const eOldBody=document.querySelector('#list'); const eNewBody=document.createElement('tbody'); eNewBody.id='list'; eNewBody.style.transform='translateX(24px)'; eNewBody.innerHTML='<tr class="zA"><td>Replacement one</td></tr><tr class="zA"><td>Replacement two</td></tr><tr class="zA"><td>Replacement three</td></tr>'; eOldBody.replaceWith(eNewBody); })()`);
   await fpDelay(300);
-  const aFadeState = await fpxEvaluate(`(() => { const eVisual=document.querySelector('[data-gsl-visual]'); return {exists:!!eVisual,opacity:Number(eVisual?.style.opacity),left:eVisual?.getBoundingClientRect().left}; })()`);
+  const aFadeState = await fpxEvaluate(`(() => { const eVisual=document.querySelector('[data-gsl-visual]'); return {exists:!!eVisual,gap:!!document.querySelector('[data-gsl-gap]'),opacity:Number(eVisual?.style.opacity),left:eVisual?.getBoundingClientRect().left,text:eVisual?.textContent}; })()`);
   aAssert.equal(aFadeState.exists, true);
+  aAssert.equal(aFadeState.gap, true);
+  aAssert.match(aFadeState.text, /Fade duration/);
   aAssert.ok(aFadeState.opacity > 0.7, `fade opacity was ${aFadeState.opacity}`);
   aAssert.ok(Math.abs(aFadeState.left-rInitialLeft) <= 1, `visual copy shifted horizontally by ${aFadeState.left-rInitialLeft}px`);
   await fpDelay(1800);

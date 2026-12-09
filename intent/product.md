@@ -27,3 +27,5 @@
 * {#m-pnfkju} USER: "The fade timer does not seem to work. Even when set to 2000 it just blinks out immediately when deleted."
 
 * {#m-eisvbo} USER: "Better. But when you click it first shifts right, then fades. Need to eliminate that shift"
+
+* {#m-7jse29} USER: "Now the item just disappears leaving a blank slot, instead of fading. The slot then disappears after the delay allowing the list to move up."
