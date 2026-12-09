@@ -1,4 +1,4 @@
-/* Gmail False Click Stopper 1.1.0 — actual in-flow row expansion, no row translations. */
+/* Gmail False Click Stopper 1.1.1 — actual in-flow row expansion, no row translations. */
 (() => {
   'use strict';
   // @implements s-x6ew1e@bcc1514
@@ -275,6 +275,25 @@
     aGapState.row.remove();
     aGapState.wrap.remove();
   }
+  // @implements s-iu8kcc@1ddae39
+  // @tested-by #t-q2zp3d
+  function fbReattachGap(aGapState) {
+    const vCurrentEntry = fvScan();
+    const aAnchorEntry = vCurrentEntry.find(aEntry =>
+      aEntry.key === aGapState.anchorKey) || vCurrentEntry[0];
+    const eParent = aAnchorEntry?.row.parentElement
+      || (aGapState.group?.isConnected ? aGapState.group : null);
+    if (!eParent?.isConnected
+        || !['TBODY','THEAD','TFOOT'].includes(eParent.tagName)) return false;
+    const eReference = aAnchorEntry?.row.isConnected
+      ? (aGapState.after ? aAnchorEntry.row.nextSibling : aAnchorEntry.row)
+      : null;
+    eParent.insertBefore(aGapState.row,eReference);
+    aGapState.group = eParent;
+    return true;
+  }
+  // @implements s-iu8kcc@1ddae39
+  // @tested-by #t-q2zp3d
   function fStartGap(aEntry,eAnchor,bAfter=false,bSmooth=false) {
     const aPresentation = aEntry.snapshot;
     if(!aPresentation||aPresentation.height<=1)return;
@@ -307,6 +326,8 @@
       row:eGapRow, cell:eGapCell, wrap:feVisual(aPresentation),
       height:aPresentation.height, start:null, smooth:bSmooth,
       fadeDuration:msFade, growDuration:msGrow,
+      anchorKey:eAnchor?.isConnected?fxIdentity(eAnchor):null,
+      group:eParent, after:bAfter,
     };
     setGap.add(aGapState);
     fPosition(aGapState.wrap,eGapRow);
@@ -315,6 +336,8 @@
   function fSchedule() {
     if(!idAnimationFrame)idAnimationFrame=requestAnimationFrame(fTick);
   }
+  // @implements s-iu8kcc@1ddae39
+  // @tested-by #t-q2zp3d
   function fTick(rNow) {
     idAnimationFrame=0;
     for(const aGrowState of [...aGrowingRow.values()]){
@@ -327,7 +350,9 @@
         aGrowState.from+(aGrowState.p.height-aGrowState.from)*rProgress);
     }
     for(const aGapState of [...setGap]){
-      if(!aGapState.row.isConnected){fRemoveGap(aGapState);continue;}
+      if(!aGapState.row.isConnected&&!fbReattachGap(aGapState)){
+        fRemoveGap(aGapState);continue;
+      }
       if(aGapState.start===null)aGapState.start=rNow;
       const rElapsed=rNow-aGapState.start;
       if(rElapsed>=aGapState.fadeDuration){

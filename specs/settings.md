@@ -19,3 +19,5 @@ Statement ids: complete
 * {#s-gd12x1 <arch} The extension exposes animation settings through its Chrome extension options page.
 
 * {#s-oijeub <arch} The extension requests Chrome's storage permission to save animation settings.
+
+* {#s-iu8kcc <m-pnfkju@b90cfc7} A removed message remains visible and fades for the configured removal-fade duration before disappearing, even if Gmail replaces its containing table section.

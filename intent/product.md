@@ -23,3 +23,5 @@
 * {#m-7hyhlc} USER: "Make the tuning parameters real configuration variables and give the extension the ability to let the user adjust them."
 
 * {#m-h3ufx9} USER: "Remove the Verification section from the readme. Doesn't belong there. That kind of thing should just go in the commit message."
+
+* {#m-pnfkju} USER: "The fade timer does not seem to work. Even when set to 2000 it just blinks out immediately when deleted."
