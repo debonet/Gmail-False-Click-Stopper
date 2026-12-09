@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Gmail False Click Stopper settings</title>
+  <link rel="stylesheet" href="options.css">
+</head>
+<body>
+  <main>
+    <h1>Gmail False Click Stopper</h1>
+    <p>Choose how quickly new and removed message rows animate.</p>
+    <form id="settings-form">
+      <label for="ms-grow">Incoming message reveal (milliseconds)</label>
+      <input id="ms-grow" name="ms-grow" type="number" min="100" max="2000" step="50" required>
+      <label for="ms-fade">Removed message fade (milliseconds)</label>
+      <input id="ms-fade" name="ms-fade" type="number" min="100" max="2000" step="50" required>
+      <div class="actions">
+        <button type="submit">Save settings</button>
+        <button id="restore-defaults" type="button">Restore defaults</button>
+      </div>
+      <p id="settings-status" role="status" aria-live="polite"></p>
+    </form>
+  </main>
+  <script src="settings.js"></script>
+  <script src="options.js"></script>
+</body>
+</html>

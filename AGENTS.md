@@ -2,7 +2,7 @@
 
 ## Project Structure
 
-This is a Manifest V3 Chrome extension. The root contains `manifest.json`, `smooth-list.js`, `smooth-list.css`, and `README.md`. Automated tests are in `test/`, browser fixtures in `test/fixtures/`, and release helpers in `scripts/`. Concord motives and specifications live in `intent/` and `specs/`. Generated release files go in `dist/` and must not be edited by hand.
+This is a Manifest V3 Chrome extension. The root contains the manifest, Gmail content script and styles, shared settings storage helper, and the extension options page (`options.html`, `options.css`, `options.js`). Automated tests are in `test/`, browser fixtures in `test/fixtures/`, and release helpers in `scripts/`. Concord motives and specifications live in `intent/` and `specs/`. Generated release files go in `dist/` and must not be edited by hand.
 
 ## Build, Test, and Development
 

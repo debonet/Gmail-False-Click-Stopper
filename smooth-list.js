@@ -1,4 +1,4 @@
-/* Gmail False Click Stopper 1.0.0 — actual in-flow row expansion, no row translations. */
+/* Gmail False Click Stopper 1.1.0 — actual in-flow row expansion, no row translations. */
 (() => {
   'use strict';
   // @implements s-x6ew1e@bcc1514
@@ -12,12 +12,17 @@
   // @implements s-j9j0o8@60f98b2
   // @implements s-32y0yq@bfaa691
   // @implements s-muddzb@580fb4e
+  // @implements s-8o0xei@d833209
+  // @implements s-4qxnzp@ac80d38
   // @tested-by #t-k7gcdn
   // @tested-by #t-h3o615
   // @tested-by #t-avuhrg
+  // @tested-by #t-pzvfx6
   const sRowSelector = 'tr.zA', sGrowAttribute = 'data-gsl-grow';
   const sGapAttribute = 'data-gsl-gap', sVisualAttribute = 'data-gsl-visual';
-  const msGrow = 700, msFade = 250, cChangeLimit = 12;
+  let msGrow = 700, msFade = 250;
+  let nSettingsRevision = 0;
+  const cChangeLimit = 12;
   const vsThreadIdAttribute = [
     'data-legacy-thread-id', 'data-thread-perm-id', 'data-thread-id',
   ];
@@ -28,6 +33,26 @@
   let vPreviousMessageEntry = [];
   let sRoute = location.pathname + location.hash, idAnimationFrame = 0;
   let bInitialized = false;
+  const aSettingsApi = globalThis.GmailFalseClickSettings;
+  if (aSettingsApi && globalThis.chrome?.storage?.onChanged) {
+    const nInitialRevision = nSettingsRevision;
+    aSettingsApi.fpaLoad().then(aSettings => {
+      if (nInitialRevision === nSettingsRevision) {
+        msGrow = aSettings.msGrow;
+        msFade = aSettings.msFade;
+      }
+    }).catch(() => {});
+    chrome.storage.onChanged.addListener((aChanges, sArea) => {
+      if (sArea !== 'local') return;
+      nSettingsRevision++;
+      const aSettings = aSettingsApi.faNormalize({
+        msGrow: aChanges.msGrow?.newValue ?? msGrow,
+        msFade: aChanges.msFade?.newValue ?? msFade,
+      });
+      msGrow = aSettings.msGrow;
+      msFade = aSettings.msFade;
+    });
+  }
   const fsPixel = rPixel => `${rPixel}px`;
   const fApplyStyle = (eElement, aStyle) => Object.assign(eElement.style, aStyle);
   const faBounds = eElement => eElement.getBoundingClientRect();
@@ -281,6 +306,7 @@
     const aGapState = {
       row:eGapRow, cell:eGapCell, wrap:feVisual(aPresentation),
       height:aPresentation.height, start:null, smooth:bSmooth,
+      fadeDuration:msFade, growDuration:msGrow,
     };
     setGap.add(aGapState);
     fPosition(aGapState.wrap,eGapRow);
@@ -304,16 +330,19 @@
       if(!aGapState.row.isConnected){fRemoveGap(aGapState);continue;}
       if(aGapState.start===null)aGapState.start=rNow;
       const rElapsed=rNow-aGapState.start;
-      if(rElapsed>=msFade){
-        if(!aGapState.smooth||rElapsed>=msFade+msGrow){
+      if(rElapsed>=aGapState.fadeDuration){
+        if(!aGapState.smooth
+            ||rElapsed>=aGapState.fadeDuration+aGapState.growDuration){
           fRemoveGap(aGapState);
           continue;
         }
-        const rHeight=aGapState.height*(1-(rElapsed-msFade)/msGrow);
+        const rHeight=aGapState.height*(1-(rElapsed-aGapState.fadeDuration)
+          /Math.max(1,aGapState.growDuration));
         aGapState.row.style.height=fsPixel(rHeight);
         aGapState.cell.style.height=fsPixel(rHeight);
       }
-      aGapState.wrap.style.opacity=String(Math.max(0,1-rElapsed/msFade));
+      aGapState.wrap.style.opacity=String(Math.max(0,
+        1-rElapsed/Math.max(1,aGapState.fadeDuration)));
     }
     // Measure after all layout writes so multiple simultaneous insertions stay contiguous.
     for(const aGrowState of aGrowingRow.values()) {

@@ -10,6 +10,7 @@ const { after: fAfter, before: fBefore, test } = require('node:test');
 
 const sProjectRoot = fsResolve(__dirname, '..');
 const sChromePath = '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
+const sExtensionSettings = fsReadFile(fsJoin(sProjectRoot, 'settings.js'), 'utf8');
 const sExtensionSource = fsReadFile(fsJoin(sProjectRoot, 'smooth-list.js'), 'utf8');
 const sExtensionStyles = fsReadFile(fsJoin(sProjectRoot, 'smooth-list.css'), 'utf8');
 let aBrowser;
@@ -106,6 +107,23 @@ fBefore(async () => {
       <tr class="zA" data-legacy-thread-id="bottom"><td><a id="bottom-link" href="#bottom">Bottom message</a></td></tr>
     </tbody></table>`)};
     document.querySelectorAll('tr').forEach(eRow => { eRow.style.height = '60px'; eRow.style.display='table-row'; });
+    window.extensionStorage = {};
+    window.extensionStorageListeners = [];
+    Object.defineProperty(window, 'chrome', { configurable:true, value:{storage:{
+      local:{
+        get:async()=>({...window.extensionStorage}),
+        set:async aNext=>{
+          const aChanges={};
+          for(const [sKey,xValue] of Object.entries(aNext)) {
+            aChanges[sKey]={oldValue:window.extensionStorage[sKey],newValue:xValue};
+            window.extensionStorage[sKey]=xValue;
+          }
+          window.extensionStorageListeners.forEach(fListener=>fListener(aChanges,'local'));
+        },
+      },
+      onChanged:{addListener:fListener=>window.extensionStorageListeners.push(fListener)},
+    }}});
+    eval(${JSON.stringify(sExtensionSettings)});
     eval(${JSON.stringify(sExtensionSource)})`);
 });
 
@@ -190,4 +208,24 @@ fAfter(async () => {
   await fpDelay(800);
   const bGapRemoved = await fpxEvaluate(`!document.querySelector('[data-gsl-gap]')`);
   aAssert.equal(bGapRemoved, true);
+});
+
+/* {#t-pzvfx6} */ test('settings update future animations without changing one already running', async () => {
+  // @proves s-8o0xei@d833209
+  // @proves s-4qxnzp@ac80d38
+  await fpxEvaluate(`chrome.storage.local.set({msGrow:800,msFade:250})`);
+  await fpxEvaluate(`document.querySelector('#list').insertAdjacentHTML('afterbegin', '<tr class="zA" data-legacy-thread-id="settings-active"><td>Active settings</td></tr>')`);
+  await fpDelay(120);
+  await fpxEvaluate(`chrome.storage.local.set({msGrow:100})`);
+  await fpDelay(200);
+  const bActiveGrowRetained = await fpxEvaluate(`!!document.querySelector('[data-legacy-thread-id="settings-active"][data-gsl-grow]')`);
+  aAssert.equal(bActiveGrowRetained, true);
+  await fpDelay(600);
+  const bActiveGrowFinished = await fpxEvaluate(`!document.querySelector('[data-legacy-thread-id="settings-active"][data-gsl-grow]')`);
+  aAssert.equal(bActiveGrowFinished, true);
+
+  await fpxEvaluate(`document.querySelector('#list').insertAdjacentHTML('afterbegin', '<tr class="zA" data-legacy-thread-id="settings-next"><td>Next settings</td></tr>')`);
+  await fpDelay(250);
+  const bFutureGrowFinished = await fpxEvaluate(`!document.querySelector('[data-legacy-thread-id="settings-next"][data-gsl-grow]')`);
+  aAssert.equal(bFutureGrowFinished, true);
 });

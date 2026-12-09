@@ -13,3 +13,5 @@ Statement ids: complete
 * {#s-94saue <arch} `make clean` removes the generated versioned release directory from `dist/`.
 
 * {#s-mb1u7g <arch} `make clean` removes the generated release ZIP archive from `dist/`.
+
+* {#s-4a05om <arch} `make package` includes the animation options page and its scripts in the release directory and ZIP.

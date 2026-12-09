@@ -19,3 +19,7 @@
 * {#m-3gh9oi} USER: "For the next release: Project name: Gmail-False-Click-Stopper-0.1.4 ZIP file: Gmail-False-Click-Stopper-0.1.4.zip Enclosing folder: Gmail-False-Click-Stopper-0.1.4/ Chrome extension display name: Gmail False Click Stopper I'll increment the version number with each release."
 
 * {#m-yd8rw1} USER: "Looking good. Let me confirm: during the rolling in of a new item, the hover icons on the new item won't appear and they won't function? In other words: any click that happens during the arrival animation will either go to the item that is moving down (if the click comes in before it moves too far) or will have no effect?"
+
+* {#m-7hyhlc} USER: "Make the tuning parameters real configuration variables and give the extension the ability to let the user adjust them."
+
+* {#m-h3ufx9} USER: "Remove the Verification section from the readme. Doesn't belong there. That kind of thing should just go in the commit message."

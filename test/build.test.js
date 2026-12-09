@@ -40,6 +40,9 @@ function faMake(...vsArg) {
   // @proves s-fhtgxz@22c174e
   // @proves s-3bgcsn@44e962a
   // @proves s-mn0ede@04cad08
+  // @proves s-4a05om@6b5e35c
+  // @proves s-gd12x1@9df1f67
+  // @proves s-oijeub@6d6aba7
   // @proves s-9wqun6@d404a80
   // @proves s-e26z9j@bf079c0
   aAssert.match(aManifest.version, /^\d+\.\d+\.\d+$/);
@@ -52,9 +55,14 @@ function faMake(...vsArg) {
   const aReleaseManifest = JSON.parse(fsReadFile(fsJoin(sReleasePath, 'manifest.json'), 'utf8'));
   aAssert.equal(aReleaseManifest.version, aManifest.version);
   aAssert.equal(aReleaseManifest.name, aManifest.name);
+  aAssert.equal(aReleaseManifest.options_page, 'options.html');
+  aAssert.deepEqual(aReleaseManifest.permissions, ['storage']);
   const aArchiveContents = faSpawnSync('unzip', ['-Z1', fsJoin(sProjectRoot, 'dist', sArchiveName)], { encoding: 'utf8' });
   aAssert.equal(aArchiveContents.status, 0, aArchiveContents.stderr);
   aAssert.ok(aArchiveContents.stdout.split('\n').includes(`${sReleaseDirectory}/manifest.json`));
+  for (const sOptionsAsset of ['settings.js','options.html','options.css','options.js']) {
+    aAssert.ok(aArchiveContents.stdout.split('\n').includes(`${sReleaseDirectory}/${sOptionsAsset}`));
+  }
 });
 
 /* {#t-9muefm} */ test('make clean removes generated versioned release files', () => {

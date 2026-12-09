@@ -20,7 +20,8 @@ fMakeDirectory(sDistDirectory, { recursive: true });
 fRemovePath(sReleaseDirectory, { recursive: true, force: true });
 fRemovePath(fsJoin(sDistDirectory, sArchiveName), { force: true });
 fMakeDirectory(sReleaseDirectory, { recursive: true });
-for (const sReleaseFile of ['manifest.json', 'smooth-list.js', 'smooth-list.css', 'README.md']) {
+// @implements s-4a05om@6b5e35c
+for (const sReleaseFile of ['manifest.json', 'smooth-list.js', 'smooth-list.css', 'settings.js', 'options.html', 'options.css', 'options.js', 'README.md']) {
   fCopyFile(fsJoin(sProjectRoot, sReleaseFile), fsJoin(sReleaseDirectory, sReleaseFile));
 }
 

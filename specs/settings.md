@@ -1,0 +1,21 @@
+# Animation settings
+
+Statement ids: complete
+
+* {#s-ovygte <m-7hyhlc@1f4abdd} A user can adjust the duration of incoming-row reveals and removal fades.
+
+* {#s-xbvef8 <arch} The options page accepts incoming-row reveal durations from 100 through 2000 milliseconds in 50 millisecond steps, with a default of 700 milliseconds.
+
+* {#s-yxa6d4 <arch} The options page accepts removal-fade durations from 100 through 2000 milliseconds in 50 millisecond steps, with a default of 250 milliseconds.
+
+* {#s-6uy4go <arch} Saved animation settings persist locally across browser restarts.
+
+* {#s-b2k8g9 <arch} The options page lets a user restore both animation settings to their defaults.
+
+* {#s-8o0xei <arch} A saved setting change affects animations that start after the change, including in already-open Gmail tabs.
+
+* {#s-4qxnzp <arch} Changing a setting does not change the duration of an animation already in progress.
+
+* {#s-gd12x1 <arch} The extension exposes animation settings through its Chrome extension options page.
+
+* {#s-oijeub <arch} The extension requests Chrome's storage permission to save animation settings.
