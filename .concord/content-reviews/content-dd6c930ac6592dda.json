@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "id": "content-dd6c930ac6592dda",
+  "semantic_id": "s-9wqun6",
+  "content_hash": "5c31892cf5b025951aba04760b1aeab6d98a3395e1371fc8ff3baa7070d8559c",
+  "verdict": "adequate",
+  "note": "This states one packaging outcome: make package creates a versioned directory from current extension files.",
+  "reviewed_at": "2026-12-09T15:15:10.850Z"
+}

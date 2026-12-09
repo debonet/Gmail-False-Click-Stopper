@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "id": "content-0b46b0a9acdbd40c",
+  "semantic_id": "s-32y0yq",
+  "content_hash": "8b5ca405cd94c1944578b2e7cfb37d3f9ab01bb9708f29805ecab6a58229cf90",
+  "verdict": "adequate",
+  "note": "The statement specifies one observable sequence: fade the removed Gmail row before list removal.",
+  "reviewed_at": "2026-12-09T15:05:42.159Z"
+}

@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "id": "content-0972bdc6299c3109",
+  "semantic_id": "s-j9j0o8",
+  "content_hash": "d657ecb84c5e986d362f5fd8e0d9281662c571183cfa5ff94dab77206b9674e3",
+  "verdict": "adequate",
+  "note": "The click-outcome statement is independently testable; adjacent statements separately forbid opening or activating the incoming row.",
+  "reviewed_at": "2026-12-09T15:05:41.911Z"
+}

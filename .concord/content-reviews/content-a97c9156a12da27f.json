@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "id": "content-a97c9156a12da27f",
+  "semantic_id": "m-4r4oyf",
+  "content_hash": "bf015848197e79d66624df5d8249194978635dd79bd8a06a22db9d35824cbb0b",
+  "verdict": "adequate",
+  "note": "The added context identifies the incoming Gmail row, its final list position, and its hover controls.",
+  "reviewed_at": "2026-12-09T15:02:44.564Z"
+}

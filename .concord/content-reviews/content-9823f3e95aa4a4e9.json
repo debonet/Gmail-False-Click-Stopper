@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "id": "content-9823f3e95aa4a4e9",
+  "semantic_id": "s-tnxx7b",
+  "content_hash": "501d24abfeb46d8d19ac16da12cea68886691c479ddf2a11a011fcff5a089875",
+  "verdict": "adequate",
+  "note": "The statement describes progressive row growth from one pixel to natural height; initial position and contiguity are separate.",
+  "reviewed_at": "2026-12-09T15:02:45.270Z"
+}

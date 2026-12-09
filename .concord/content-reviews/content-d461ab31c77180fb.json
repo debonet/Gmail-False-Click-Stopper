@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "id": "content-d461ab31c77180fb",
+  "semantic_id": "m-4r4oyf",
+  "content_hash": "17456e02b0c6521d26c34394e0c3fe05a4beea1b67de4936afd9e607bbe00cb4",
+  "verdict": "needs-context",
+  "note": "The adjacent arrival report identifies the item as a new Gmail message row, its final list location, and its hover controls; preserve the quote and state that context.",
+  "reviewed_at": "2026-12-09T14:58:50.576Z"
+}

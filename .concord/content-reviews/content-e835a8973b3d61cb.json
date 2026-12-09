@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "id": "content-e835a8973b3d61cb",
+  "semantic_id": "s-7h5ptz",
+  "content_hash": "2db6d0d3988ee2040e71dec4bacfa3666b5c9a5fba1957c750aa80997af01147",
+  "verdict": "adequate",
+  "note": "This states one independently testable outcome: an arrival click does not open the incoming message.",
+  "reviewed_at": "2026-12-09T15:04:17.168Z"
+}

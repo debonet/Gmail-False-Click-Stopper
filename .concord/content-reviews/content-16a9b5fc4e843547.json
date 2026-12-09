@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "id": "content-16a9b5fc4e843547",
+  "semantic_id": "s-tnxx7b",
+  "content_hash": "7558c35f8845a0eed6ebc1778c3631a450c2e0f9d0c0a4fcd7fb4716880474f2",
+  "verdict": "adequate",
+  "note": "The statement specifies one measurable growth behavior from one pixel to the row's natural height.",
+  "reviewed_at": "2026-12-09T14:58:51.193Z"
+}

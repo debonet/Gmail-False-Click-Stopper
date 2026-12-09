@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "id": "content-a68747dc91e685fa",
+  "semantic_id": "m-k96osz",
+  "content_hash": "399e13ffb207511329c0bc0dc9f924aac1a173164fc5791c6b1d28f0a3c9ccca",
+  "verdict": "adequate",
+  "note": "This motive states the versioned project, archive, folder, extension display name, and incrementing version policy; the prior motive gives the naming pattern.",
+  "reviewed_at": "2026-12-09T14:58:50.696Z"
+}

@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "id": "content-5a6c61686f8404e4",
+  "semantic_id": "m-3gh9oi",
+  "content_hash": "9d745717afa34ee99ae23151758e9b3e93f76f949768c651e99c529ff43e45c8",
+  "verdict": "adequate",
+  "note": "The statement gives one measurable initial condition: a one-pixel incoming row at its final list position.",
+  "reviewed_at": "2026-12-09T14:58:50.825Z"
+}

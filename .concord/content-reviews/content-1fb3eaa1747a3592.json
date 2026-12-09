@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "id": "content-1fb3eaa1747a3592",
+  "semantic_id": "s-x6ew1e",
+  "content_hash": "fc7dcc7f66a740f93841befdb3f04d10c3436a77389a396118d8820ac52b58d9",
+  "verdict": "adequate",
+  "note": "The statement describes one measurable initial condition: row height and position at the first frame.",
+  "reviewed_at": "2026-12-09T15:02:45.033Z"
+}

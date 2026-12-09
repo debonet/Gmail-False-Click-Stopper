@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "id": "content-0cb27b0fb55d6a8a",
+  "semantic_id": "m-4yu7oa",
+  "content_hash": "77091822bc10c0f7e442aae8ade4455ba8d64753a1d76d19cb906522b7392348",
+  "verdict": "needs-context",
+  "note": "The supplied conversation establishes that the list and items are incoming Gmail message rows; preserve the quote and state that context.",
+  "reviewed_at": "2026-12-09T14:58:50.206Z"
+}

@@ -1,0 +1,32 @@
+const { cpSync: fCopyFile, mkdirSync: fMakeDirectory, readFileSync: fsReadFile, rmSync: fRemovePath } = require('node:fs');
+const { join: fsJoin, resolve: fsResolve } = require('node:path');
+const { spawnSync: faSpawnSync } = require('node:child_process');
+
+const sProjectRoot = fsResolve(__dirname, '..');
+const aManifest = JSON.parse(fsReadFile(fsJoin(sProjectRoot, 'manifest.json'), 'utf8'));
+// @implements s-b9yc1w@44959ae
+// @implements s-8n5cbs@f8f5d2d
+// @implements s-mn0ede@04cad08
+// @tested-by #t-8wo4oj
+if (!/^\d+\.\d+\.\d+$/.test(aManifest.version)) {
+  throw new Error(`Invalid extension version: ${aManifest.version}`);
+}
+
+const sReleaseDirectoryName = `Gmail-False-Click-Stopper-${aManifest.version}`;
+const sArchiveName = `${sReleaseDirectoryName}.zip`;
+const sDistDirectory = fsJoin(sProjectRoot, 'dist');
+const sReleaseDirectory = fsJoin(sDistDirectory, sReleaseDirectoryName);
+fMakeDirectory(sDistDirectory, { recursive: true });
+fRemovePath(sReleaseDirectory, { recursive: true, force: true });
+fRemovePath(fsJoin(sDistDirectory, sArchiveName), { force: true });
+fMakeDirectory(sReleaseDirectory, { recursive: true });
+for (const sReleaseFile of ['manifest.json', 'smooth-list.js', 'smooth-list.css', 'README.md']) {
+  fCopyFile(fsJoin(sProjectRoot, sReleaseFile), fsJoin(sReleaseDirectory, sReleaseFile));
+}
+
+const aZipResult = faSpawnSync('zip', ['-qr', sArchiveName, sReleaseDirectoryName], {
+  cwd: sDistDirectory,
+  stdio: 'inherit',
+});
+if (aZipResult.error) throw aZipResult.error;
+if (aZipResult.status !== 0) process.exit(aZipResult.status ?? 1);

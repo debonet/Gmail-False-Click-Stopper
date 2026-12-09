@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "id": "content-c747e0b69d894156",
+  "semantic_id": "s-e26z9j",
+  "content_hash": "71d889504a1e862ffd578fd7a1e60d82c583f30d692f41d4d4cb8912ab1ac8d2",
+  "verdict": "adequate",
+  "note": "The statement defines one packaging outcome: a ZIP under dist containing the versioned release directory.",
+  "reviewed_at": "2026-12-09T15:13:52.632Z"
+}

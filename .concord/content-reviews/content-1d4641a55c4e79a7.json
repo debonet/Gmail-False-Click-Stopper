@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "id": "content-1d4641a55c4e79a7",
+  "semantic_id": "s-mb1u7g",
+  "content_hash": "cd8716fbb75ca79b5225c4b2a9ed4a40abb43cd4d9aa07694a428cd20e0a406b",
+  "verdict": "adequate",
+  "note": "This states one clean-command outcome: removal of the generated ZIP archive under dist.",
+  "reviewed_at": "2026-12-09T15:16:46.326Z"
+}

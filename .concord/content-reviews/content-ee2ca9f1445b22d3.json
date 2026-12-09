@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "id": "content-ee2ca9f1445b22d3",
+  "semantic_id": "s-muddzb",
+  "content_hash": "5dc8f4f73530d305ca0fb4ff20b08b5f6d55f6b8e7be7828e06a02063ceeb5c4",
+  "verdict": "adequate",
+  "note": "The statement specifies the post-fade gap closure behavior independently of the fade itself.",
+  "reviewed_at": "2026-12-09T15:05:42.278Z"
+}

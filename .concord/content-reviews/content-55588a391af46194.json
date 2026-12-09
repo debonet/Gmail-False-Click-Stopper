@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "id": "content-55588a391af46194",
+  "semantic_id": "s-j0d3g8",
+  "content_hash": "62e596dd4619ebfac7c378e2323ade2fb37520083745d4f2abec7ff828c2f70e",
+  "verdict": "adequate",
+  "note": "This states one independently testable visibility requirement, separate from the activation requirement.",
+  "reviewed_at": "2026-12-09T15:04:17.053Z"
+}

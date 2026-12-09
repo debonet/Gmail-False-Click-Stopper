@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "id": "content-1691c6229da86c76",
+  "semantic_id": "s-8n5cbs",
+  "content_hash": "e330168090edf7e6ecbc09e7ff3d85bd305ff890b7cda3921dc58febb0d08388",
+  "verdict": "adequate",
+  "note": "This states one independently testable requirement for the release archive filename.",
+  "reviewed_at": "2026-12-09T15:10:00.964Z"
+}

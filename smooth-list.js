@@ -1,0 +1,573 @@
+/* Gmail False Click Stopper 1.0.0 — actual in-flow row expansion, no row translations. */
+(() => {
+  'use strict';
+  // @implements s-x6ew1e@bcc1514
+  // @implements s-ren8by@2e71c3f
+  // @implements s-tnxx7b@a8a6668
+  // @implements s-zr0q2m@fb1d35b
+  // @implements s-j0d3g8@bd758c7
+  // @implements s-1xmlrg@dcf1cc6
+  // @implements s-7h5ptz@ec0a466
+  // @implements s-tt43bu@5837e88
+  // @implements s-j9j0o8@60f98b2
+  // @implements s-32y0yq@bfaa691
+  // @implements s-muddzb@580fb4e
+  // @tested-by #t-k7gcdn
+  // @tested-by #t-h3o615
+  // @tested-by #t-avuhrg
+  const sRowSelector = 'tr.zA', sGrowAttribute = 'data-gsl-grow';
+  const sGapAttribute = 'data-gsl-gap', sVisualAttribute = 'data-gsl-visual';
+  const msGrow = 700, msFade = 250, cChangeLimit = 12;
+  const vsThreadIdAttribute = [
+    'data-legacy-thread-id', 'data-thread-perm-id', 'data-thread-id',
+  ];
+  const sThreadKeySelector = vsThreadIdAttribute
+    .map(sAttribute => `[${sAttribute}]`).join(',');
+  const aIdentityMemory = new WeakMap();
+  const aGrowingRow = new Map(), setGap = new Set();
+  let vPreviousMessageEntry = [];
+  let sRoute = location.pathname + location.hash, idAnimationFrame = 0;
+  let bInitialized = false;
+  const fsPixel = rPixel => `${rPixel}px`;
+  const fApplyStyle = (eElement, aStyle) => Object.assign(eElement.style, aStyle);
+  const faBounds = eElement => eElement.getBoundingClientRect();
+  const fbExtensionOwned = eNode => eNode?.nodeType === 1
+    && !!eNode.closest(`[${sGapAttribute}],[${sVisualAttribute}]`);
+  const fbMessageRow = eNode => eNode?.nodeType === 1
+    && eNode.matches(sRowSelector) && !fbExtensionOwned(eNode);
+  const fbVisible = eRow => {
+    const aBounds = faBounds(eRow);
+    return aBounds.width > 0 && aBounds.height > 0
+      && getComputedStyle(eRow).visibility === 'visible';
+  };
+  function faCanonicalIdentity(eRow) {
+    // Prefer actual subject/sender thread markers, never newly inserted hover controls.
+    const vIdentityCandidate = [eRow,
+      ...eRow.querySelectorAll(`.bog ${sThreadKeySelector.split(',').join(', .bog ')}, .y6 ${sThreadKeySelector.split(',').join(', .y6 ')}`),
+      ...[...eRow.querySelectorAll(`span${sThreadKeySelector.split(',').join(', span')}`)]
+        .filter(eNode => eNode.textContent.trim()
+          && !eNode.closest('[role="button"],button'))];
+    for (const sAttribute of vsThreadIdAttribute) {
+      for (const eCandidate of vIdentityCandidate) {
+        const sValue = eCandidate.getAttribute(sAttribute);
+        if (sValue) {
+          return {
+            key:`${sAttribute}:${sValue}`, node:eCandidate, attr:sAttribute,
+          };
+        }
+      }
+    }
+    return null;
+  }
+  function fxIdentity(eRow) {
+    const aPreviousIdentity = aIdentityMemory.get(eRow);
+    // A known node retains its identity across hover changes and descendant redraws.
+    // A changed value on the same canonical node can signify Gmail recycling a row.
+    if (aPreviousIdentity?.node && eRow.contains(aPreviousIdentity.node)) {
+      const sThreadId = aPreviousIdentity.node
+        .getAttribute(aPreviousIdentity.attr);
+      if (sThreadId) {
+        aPreviousIdentity.key = `${aPreviousIdentity.attr}:${sThreadId}`;
+        return aPreviousIdentity.key;
+      }
+    }
+    if (aPreviousIdentity && typeof aPreviousIdentity.key === 'string') {
+      return aPreviousIdentity.key;
+    }
+    const aCanonicalIdentity = faCanonicalIdentity(eRow);
+    if (aCanonicalIdentity) {
+      aIdentityMemory.set(eRow, aCanonicalIdentity);
+      return aCanonicalIdentity.key;
+    }
+    if (aPreviousIdentity) return aPreviousIdentity.key;
+    const xIdentity = eRow.id ? `dom:${eRow.id}` : eRow;
+    aIdentityMemory.set(eRow, { key: xIdentity });
+    return xIdentity;
+  }
+  function fvScan() {
+    const vMessageEntry = [], aSeenIdentity = new Set();
+    for (const eRow of document.querySelectorAll(sRowSelector)) {
+      if (fbExtensionOwned(eRow) || !fbVisible(eRow)) continue;
+      let xIdentity = fxIdentity(eRow);
+      if (aSeenIdentity.has(xIdentity)) xIdentity = eRow;
+      aSeenIdentity.add(xIdentity);
+      vMessageEntry.push({
+        row: eRow, key: xIdentity, group: eRow.parentElement,
+      });
+    }
+    return vMessageEntry;
+  }
+  // Copy presentation only. The temporary row is never interactive or recognized
+  // as a Gmail message. Keep its full natural height; reveal it with a clipped viewport.
+  const vsPresentationProperty = ['display','box-sizing','padding-top','padding-right','padding-bottom','padding-left',
+    'border-top','border-right','border-bottom','border-left','background-color','background-image',
+    'color','font-family','font-size','font-weight','font-style','line-height','letter-spacing',
+    'text-align','vertical-align','white-space','text-overflow','overflow','flex','align-items',
+    'justify-content','gap','position','top','right','bottom','left'];
+  function faPresentation(eRow, bDetailed = false) {
+    const aBounds = faBounds(eRow), eCopy = eRow.cloneNode(true);
+    const veSource = [eRow,...eRow.querySelectorAll('*')];
+    const veCopy = [eCopy,...eCopy.querySelectorAll('*')];
+    const veCell = [...eRow.cells];
+    const vrCellWidth = veCell.map(eCell => faBounds(eCell).width);
+    for (let nCopyIndex = 0; nCopyIndex < veCopy.length; nCopyIndex++) {
+      const eTarget = veCopy[nCopyIndex], eSource = veSource[nCopyIndex];
+      if (bDetailed || nCopyIndex === 0 || veCell.includes(eSource)) {
+        const aComputedStyle = getComputedStyle(eSource);
+        for (const sProperty of vsPresentationProperty) {
+          eTarget.style.setProperty(
+            sProperty, aComputedStyle.getPropertyValue(sProperty),
+          );
+        }
+      }
+      const sLabel = [
+        eSource.getAttribute('aria-label'),
+        eSource.getAttribute('data-tooltip'),
+        eSource.getAttribute('title'),
+      ].filter(Boolean).join(' ');
+      if (/(^|\b)(archive|delete|trash|mark as (un)?read|snooze|drag( handle)?|move to trash)(\b|$)/i.test(sLabel)
+          || eSource.matches('.bqY,.bqX')) {
+        eTarget.setAttribute('data-gsl-control','');
+      }
+      for (const sAttribute of eTarget.getAttributeNames()) {
+        if (sAttribute === 'data-gsl-control') continue;
+        if (sAttribute==='id'||sAttribute==='tabindex'||sAttribute==='href'
+            ||sAttribute==='name'||sAttribute.startsWith('on')
+            ||sAttribute.startsWith('data-')||sAttribute.startsWith('js')) {
+          eTarget.removeAttribute(sAttribute);
+        }
+      }
+    }
+    eCopy.classList.remove('zA');
+    eCopy.removeAttribute(sGrowAttribute);
+    eCopy.style.removeProperty('--gsl-height');
+    eCopy.querySelectorAll(
+      'iframe,object,embed,script,style,link,form,video,audio,img',
+    ).forEach(eNode => eNode.remove());
+    fApplyStyle(eCopy, {
+      height:fsPixel(aBounds.height), minHeight:'0', maxHeight:'none',
+      transform:'none', translate:'none', animation:'none',
+      transition:'none', pointerEvents:'none',
+    });
+    return {
+      copy:eCopy, height:aBounds.height, width:aBounds.width,
+      cellWidths:vrCellWidth,
+      tableClass:eRow.closest('table')?.className || '',
+      display:getComputedStyle(eRow).display,
+    };
+  }
+  function feVisual(aPresentation) {
+    const eWrap = document.createElement('div');
+    eWrap.setAttribute(sVisualAttribute,'');
+    eWrap.setAttribute('aria-hidden','true');
+    eWrap.inert = true;
+    fApplyStyle(eWrap, {
+      position:'fixed', margin:'0', padding:'0', overflow:'hidden',
+      pointerEvents:'none', zIndex:'10', width:fsPixel(aPresentation.width),
+      height:'1px',
+    });
+    const eTable = document.createElement('table');
+    eTable.className = aPresentation.tableClass;
+    fApplyStyle(eTable, {
+      width:fsPixel(aPresentation.width), height:fsPixel(aPresentation.height),
+      minHeight:fsPixel(aPresentation.height), maxHeight:'none',
+      borderSpacing:'0', borderCollapse:'separate', tableLayout:'fixed',
+      margin:'0', padding:'0', position:'static', transform:'none',
+      pointerEvents:'none',
+    });
+    if(aPresentation.display === 'table-row') {
+      const eColumnGroup = document.createElement('colgroup');
+      for(const rWidth of aPresentation.cellWidths) {
+        const eColumn = document.createElement('col');
+        eColumn.style.width = fsPixel(rWidth);
+        eColumnGroup.append(eColumn);
+      }
+      eTable.append(eColumnGroup);
+    }
+    const eClone = aPresentation.copy.cloneNode(true);
+    eTable.createTBody().append(eClone);
+    eWrap.append(eTable);
+    document.body.append(eWrap);
+    return eWrap;
+  }
+  function fPosition(eWrap,eRow) {
+    const aRowBounds = faBounds(eRow);
+    let rClipTop=0, rClipLeft=0, rClipRight=innerWidth;
+    let rClipBottom=innerHeight;
+    for(let eParent=eRow.parentElement;
+        eParent&&eParent!==document.body;
+        eParent=eParent.parentElement) {
+      const aParentStyle=getComputedStyle(eParent);
+      const aParentBounds=faBounds(eParent);
+      if(/auto|scroll|hidden|clip/.test(aParentStyle.overflowY)) {
+        rClipTop=Math.max(rClipTop,aParentBounds.top);
+        rClipBottom=Math.min(rClipBottom,aParentBounds.bottom);
+      }
+      if(/auto|scroll|hidden|clip/.test(aParentStyle.overflowX)) {
+        rClipLeft=Math.max(rClipLeft,aParentBounds.left);
+        rClipRight=Math.min(rClipRight,aParentBounds.right);
+      }
+    }
+    fApplyStyle(eWrap, {
+      top:fsPixel(aRowBounds.top), left:fsPixel(aRowBounds.left),
+      height:fsPixel(aRowBounds.height), width:fsPixel(aRowBounds.width),
+      clipPath:`inset(${fsPixel(Math.max(0,rClipTop-aRowBounds.top))} ${fsPixel(Math.max(0,aRowBounds.right-rClipRight))} ${fsPixel(Math.max(0,aRowBounds.bottom-rClipBottom))} ${fsPixel(Math.max(0,rClipLeft-aRowBounds.left))})`,
+    });
+  }
+  function fFinishGrow(aGrowState) {
+    aGrowingRow.delete(aGrowState.row);
+    aGrowState.row.removeAttribute(sGrowAttribute);
+    aGrowState.row.style.removeProperty('--gsl-height');
+    aGrowState.wrap.remove();
+  }
+  function fSetHeight(aGrowState,rHeight) {
+    aGrowState.height = rHeight;
+    aGrowState.row.style.setProperty('--gsl-height',fsPixel(rHeight));
+  }
+  function fStartGrow(eRow,aPriorGrow) {
+    const aPresentation = faPresentation(eRow,true);
+    if(aPresentation.height<=1 || aPresentation.height>1000) return;
+    const aGrowState = {
+      row:eRow, p:aPresentation, wrap:feVisual(aPresentation), start:null,
+      height:Math.min(aPriorGrow?.height??1,aPresentation.height),
+      remaining:aPriorGrow?.remaining??msGrow,
+    };
+    // Both the in-flow height and visual clipping are set in this observer callback,
+    // before yielding to the browser. No full-sized intermediate frame is painted.
+    fSetHeight(aGrowState,aGrowState.height);
+    eRow.setAttribute(sGrowAttribute,'');
+    aGrowingRow.set(eRow,aGrowState);
+    fPosition(aGrowState.wrap,eRow);
+    if(Math.abs(faBounds(eRow).height-aGrowState.height)>2) {
+      // Unknown Gmail layout; never conceal a row we cannot safely collapse.
+      fFinishGrow(aGrowState); return;
+    }
+    aGrowState.from=aGrowState.height;
+    fSchedule();
+  }
+  function fRemoveGap(aGapState) {
+    setGap.delete(aGapState);
+    aGapState.row.remove();
+    aGapState.wrap.remove();
+  }
+  function fStartGap(aEntry,eAnchor,bAfter=false,bSmooth=false) {
+    const aPresentation = aEntry.snapshot;
+    if(!aPresentation||aPresentation.height<=1)return;
+    const eParent=eAnchor?.isConnected?eAnchor.parentElement:aEntry.group;
+    if(!eParent?.isConnected
+        ||!['TBODY','THEAD','TFOOT'].includes(eParent.tagName))return;
+    const eGapRow=document.createElement('tr');
+    eGapRow.setAttribute(sGapAttribute,'');
+    eGapRow.setAttribute('aria-hidden','true');
+    eGapRow.inert=true;
+    const eGapCell=document.createElement('td');
+    eGapCell.colSpan=Math.max(1,eAnchor?.cells.length||0,
+      aPresentation.cellWidths.length);
+    fApplyStyle(eGapRow, {
+      height:fsPixel(aPresentation.height),padding:'0',margin:'0',
+      border:'0',pointerEvents:'none',
+    });
+    fApplyStyle(eGapCell, {
+      height:fsPixel(aPresentation.height),padding:'0',margin:'0',
+      border:'0',lineHeight:'0',fontSize:'0',boxSizing:'border-box',
+    });
+    eGapRow.append(eGapCell);
+    eParent.insertBefore(
+      eGapRow,
+      eAnchor?.isConnected
+        ? (bAfter?eAnchor.nextSibling:eAnchor)
+        : null,
+    );
+    const aGapState = {
+      row:eGapRow, cell:eGapCell, wrap:feVisual(aPresentation),
+      height:aPresentation.height, start:null, smooth:bSmooth,
+    };
+    setGap.add(aGapState);
+    fPosition(aGapState.wrap,eGapRow);
+    fSchedule();
+  }
+  function fSchedule() {
+    if(!idAnimationFrame)idAnimationFrame=requestAnimationFrame(fTick);
+  }
+  function fTick(rNow) {
+    idAnimationFrame=0;
+    for(const aGrowState of [...aGrowingRow.values()]){
+      if(!aGrowState.row.isConnected){fFinishGrow(aGrowState);continue;}
+      if(aGrowState.start===null)aGrowState.start=rNow;
+      const rProgress=Math.min(1,
+        (rNow-aGrowState.start)/Math.max(1,aGrowState.remaining));
+      if(rProgress>=1){fFinishGrow(aGrowState);continue;}
+      fSetHeight(aGrowState,
+        aGrowState.from+(aGrowState.p.height-aGrowState.from)*rProgress);
+    }
+    for(const aGapState of [...setGap]){
+      if(!aGapState.row.isConnected){fRemoveGap(aGapState);continue;}
+      if(aGapState.start===null)aGapState.start=rNow;
+      const rElapsed=rNow-aGapState.start;
+      if(rElapsed>=msFade){
+        if(!aGapState.smooth||rElapsed>=msFade+msGrow){
+          fRemoveGap(aGapState);
+          continue;
+        }
+        const rHeight=aGapState.height*(1-(rElapsed-msFade)/msGrow);
+        aGapState.row.style.height=fsPixel(rHeight);
+        aGapState.cell.style.height=fsPixel(rHeight);
+      }
+      aGapState.wrap.style.opacity=String(Math.max(0,1-rElapsed/msFade));
+    }
+    // Measure after all layout writes so multiple simultaneous insertions stay contiguous.
+    for(const aGrowState of aGrowingRow.values()) {
+      fPosition(aGrowState.wrap,aGrowState.row);
+    }
+    for(const aGapState of setGap)fPosition(aGapState.wrap,aGapState.row);
+    if(aGrowingRow.size||setGap.size)fSchedule();
+  }
+  // @implements s-xtrmtj@77511d0
+  // @implements s-32y0yq@bfaa691
+  // @implements s-muddzb@580fb4e
+  // @tested-by #t-8ujc79
+  // @tested-by #t-avuhrg
+  function fReset() {
+    for(const aGrowState of [...aGrowingRow.values()]) {
+      fFinishGrow(aGrowState);
+    }
+    for(const aGapState of [...setGap])fRemoveGap(aGapState);
+    if(idAnimationFrame) {
+      cancelAnimationFrame(idAnimationFrame);
+      idAnimationFrame=0;
+    }
+  }
+  function fSnapshot(aEntry) {
+    if(!aGrowingRow.has(aEntry.row)) {
+      aEntry.snapshot=faPresentation(aEntry.row);
+    } else {
+      aEntry.snapshot=aGrowingRow.get(aEntry.row).p;
+    }
+  }
+  // Keep the longest increasing subsequence of surviving thread positions.
+  // Other threads have actually moved (for example, an incoming reply bumped
+  // an existing conversation to the top). Treat those as a reveal at the new
+  // location and a smoothly closing gap at the old one, not a sudden jump.
+  function fvMovedRow(vPreviousEntry,vNextEntry,aMatchedEntry) {
+    const vMatchedEntry=vNextEntry.filter(aEntry=>
+      aMatchedEntry.has(aEntry));
+    const vnPreviousIndex=vMatchedEntry.map(aEntry=>
+      vPreviousEntry.indexOf(aMatchedEntry.get(aEntry)));
+    const vcIncreasingLength=vnPreviousIndex.map(()=>1);
+    const vnPreviousNode=vnPreviousIndex.map(()=>-1);
+    let nBestIndex=-1;
+    for(let nNextIndex=0;nNextIndex<vnPreviousIndex.length;nNextIndex++){
+      for(let nPreviousIndex=0;nPreviousIndex<nNextIndex;nPreviousIndex++) {
+        if(vnPreviousIndex[nPreviousIndex]<vnPreviousIndex[nNextIndex]
+            &&vcIncreasingLength[nPreviousIndex]+1
+              >vcIncreasingLength[nNextIndex]) {
+          vcIncreasingLength[nNextIndex]
+            =vcIncreasingLength[nPreviousIndex]+1;
+          vnPreviousNode[nNextIndex]=nPreviousIndex;
+        }
+      }
+      if(nBestIndex<0
+          ||vcIncreasingLength[nNextIndex]>vcIncreasingLength[nBestIndex]) {
+        nBestIndex=nNextIndex;
+      }
+    }
+    const setStationaryEntry=new Set();
+    while(nBestIndex>=0) {
+      setStationaryEntry.add(vMatchedEntry[nBestIndex]);
+      nBestIndex=vnPreviousNode[nBestIndex];
+    }
+    return vMatchedEntry.filter(aEntry=>!setStationaryEntry.has(aEntry));
+  }
+  function fUpdate() {
+    const sNextRoute=location.pathname+location.hash;
+    const vNextEntry=fvScan();
+    if(!bInitialized||sNextRoute!==sRoute) {
+      fReset();
+      sRoute=sNextRoute;
+      vPreviousMessageEntry=vNextEntry;
+      vNextEntry.forEach(fSnapshot);
+      bInitialized=true;
+      return;
+    }
+    const vPreviousEntry=vPreviousMessageEntry;
+    const aEntryByRow=new Map(vPreviousEntry.map(aEntry=>
+      [aEntry.row,aEntry]));
+    const aEntryByIdentity=new Map(vPreviousEntry.map(aEntry=>
+      [aEntry.key,aEntry]));
+    const aMatchedEntry=new Map(), setUsedEntry=new Set();
+    for(const aNextEntry of vNextEntry) {
+      let aPreviousEntry=aEntryByRow.get(aNextEntry.row);
+      if(aPreviousEntry
+          &&typeof aPreviousEntry.key==='string'
+          &&typeof aNextEntry.key==='string'
+          &&aPreviousEntry.key!==aNextEntry.key
+          &&!aPreviousEntry.key.startsWith('dom:')) {
+        aPreviousEntry=undefined;
+      }
+      aPreviousEntry=aPreviousEntry
+        ||aEntryByIdentity.get(aNextEntry.key);
+      if(aPreviousEntry&&!setUsedEntry.has(aPreviousEntry)) {
+        aMatchedEntry.set(aNextEntry,aPreviousEntry);
+        setUsedEntry.add(aPreviousEntry);
+        aNextEntry.snapshot=aPreviousEntry.snapshot;
+      }
+    }
+    const vAddedEntry=vNextEntry.filter(aEntry=>
+      !aMatchedEntry.has(aEntry));
+    const vRemovedEntry=vPreviousEntry.filter(aEntry=>
+      !setUsedEntry.has(aEntry));
+    // Same row sequence: do absolutely nothing, even when hover changes its size.
+    // A matching replacement node still needs its snapshot (and any active growth).
+    const bSame=vPreviousEntry.length===vNextEntry.length
+      &&vNextEntry.every((aEntry,nEntryIndex)=>
+        aMatchedEntry.get(aEntry)===vPreviousEntry[nEntryIndex]
+          &&aEntry.row===vPreviousEntry[nEntryIndex].row);
+    if(bSame) {
+      vPreviousMessageEntry=vNextEntry;
+      return;
+    }
+    const bBulk=vAddedEntry.length+vRemovedEntry.length>cChangeLimit
+      ||(!aMatchedEntry.size&&vPreviousEntry.length>0
+        &&vNextEntry.length>0
+        &&Math.max(vPreviousEntry.length,vNextEntry.length)>2);
+    if(bBulk) {
+      fReset();
+      vPreviousMessageEntry=vNextEntry;
+      vNextEntry.forEach(fSnapshot);
+      return;
+    }
+    const vMovedEntry=fvMovedRow(
+      vPreviousEntry,vNextEntry,aMatchedEntry,
+    );
+    if(vMovedEntry.length>cChangeLimit) {
+      fReset();
+      vPreviousMessageEntry=vNextEntry;
+      vNextEntry.forEach(fSnapshot);
+      return;
+    }
+    for(const aNextEntry of vNextEntry) {
+      const aPreviousEntry=aMatchedEntry.get(aNextEntry);
+      if(!aPreviousEntry||aPreviousEntry.row===aNextEntry.row)continue;
+      const aGrowState=aGrowingRow.get(aPreviousEntry.row);
+      let aPriorGrow;
+      if(aGrowState) {
+        aPriorGrow={
+          height:aGrowState.height,
+          remaining:aGrowState.remaining*(1-(aGrowState.height-aGrowState.from)
+            /Math.max(1,aGrowState.p.height-aGrowState.from)),
+        };
+        fFinishGrow(aGrowState);
+        fStartGrow(aNextEntry.row,aPriorGrow);
+      }
+      fSnapshot(aNextEntry);
+    }
+    // Deletions keep their old layout slot while fading; after fade the gap may
+    // close immediately, as requested. No existing row is ever translated.
+    const setMovedOldEntry=new Set(vMovedEntry.map(aEntry=>
+      aMatchedEntry.get(aEntry)));
+    const fbStationary=aEntry=>setUsedEntry.has(aEntry)
+      &&!setMovedOldEntry.has(aEntry);
+    for(const aEntry of [...vRemovedEntry,...setMovedOldEntry]) {
+      const aGrowState=aGrowingRow.get(aEntry.row);
+      if(aGrowState)fFinishGrow(aGrowState);
+      const nEntryIndex=vPreviousEntry.indexOf(aEntry);
+      const aFollowingEntry=vPreviousEntry.slice(nEntryIndex+1)
+        .find(fbStationary);
+      const aPrecedingEntry=vPreviousEntry.slice(0,nEntryIndex)
+        .reverse().find(fbStationary);
+      const eAnchor=vNextEntry.find(aCandidateEntry=>
+        aMatchedEntry.get(aCandidateEntry)
+          ===(aFollowingEntry||aPrecedingEntry));
+      if(eAnchor||!vNextEntry.length) {
+        fStartGap(aEntry,eAnchor?.row,!aFollowingEntry,
+          setMovedOldEntry.has(aEntry));
+      }
+    }
+    for(const aEntry of [...vAddedEntry,...vMovedEntry]) {
+      const aGrowState=aGrowingRow.get(aEntry.row);
+      if(aGrowState)fFinishGrow(aGrowState);
+      fStartGrow(aEntry.row);
+      fSnapshot(aEntry);
+    }
+    vPreviousMessageEntry=vNextEntry;
+  }
+  // @implements s-sf2e5o@d35bcd3
+  // @implements s-j4aw9v@4f005a2
+  // @tested-by #t-byj0y7
+  function fSafeUpdate() {
+    try {
+      fUpdate();
+    } catch(aError) {
+      fReset();
+      vPreviousMessageEntry=[];
+      bInitialized=false;
+      console.warn('Gmail Smooth List: skipped update',aError);
+    }
+  }
+  function fbContainsMessageRow(eNode) {
+    return eNode?.nodeType===1&&!fbExtensionOwned(eNode)
+      &&(fbMessageRow(eNode)||!!eNode.querySelector(sRowSelector));
+  }
+  function fbClassHasToken(sClass) {
+    return (sClass||'').split(/\s+/).includes('zA');
+  }
+  function fsVisibilityStyle(sStyle) {
+    return ((sStyle||'').match(
+      /(?:^|;)\s*(?:display|visibility)\s*:[^;]+/gi,
+    )||[]).join(';');
+  }
+  function fbMutationRelevant(aMutationRecord) {
+    const eTarget=aMutationRecord.target;
+    if(fbExtensionOwned(eTarget))return false;
+    if(aMutationRecord.type==='childList') {
+      return [...aMutationRecord.addedNodes,
+        ...aMutationRecord.removedNodes].some(fbContainsMessageRow);
+    }
+    if(aMutationRecord.attributeName==='class') {
+      return eTarget.tagName==='TR'
+        &&fbClassHasToken(aMutationRecord.oldValue)
+          !==fbClassHasToken(eTarget.className);
+    }
+    if(aMutationRecord.attributeName==='style') {
+      return (fbMessageRow(eTarget)
+        ||eTarget.matches('table,tbody,[role="main"]'))
+        &&fsVisibilityStyle(aMutationRecord.oldValue)
+          !==fsVisibilityStyle(eTarget.getAttribute('style'));
+    }
+    if(aMutationRecord.attributeName==='hidden'
+        ||aMutationRecord.attributeName==='aria-hidden') {
+      return fbMessageRow(eTarget)
+        ||eTarget.matches('table,tbody,[role="main"]');
+    }
+    if(vsThreadIdAttribute.includes(aMutationRecord.attributeName)) {
+      const eRow=eTarget.closest(sRowSelector);
+      if(!eRow)return false;
+      const aKnownIdentity=aIdentityMemory.get(eRow);
+      return eTarget===eRow||eTarget===aKnownIdentity?.node
+        ||(!aKnownIdentity?.node&&!!eTarget.closest('.bog,.y6'));
+    }
+    return false;
+  }
+  fSafeUpdate();
+  new MutationObserver(vMutationRecord=>{
+    if(vMutationRecord.some(fbMutationRelevant))fSafeUpdate();
+  }).observe(document.body,{
+    subtree:true,childList:true,attributes:true,attributeOldValue:true,
+    attributeFilter:['class','style','hidden','aria-hidden',
+      ...vsThreadIdAttribute],
+  });
+  addEventListener('hashchange',()=>{fReset();fSafeUpdate();});
+  addEventListener('resize',()=>{
+    fReset();
+    bInitialized=false;
+    fSafeUpdate();
+  },{passive:true});
+  document.addEventListener('visibilitychange',()=>{
+    if(document.hidden) {
+      fReset();
+      bInitialized=false;
+    } else {
+      fSafeUpdate();
+    }
+  });
+})();

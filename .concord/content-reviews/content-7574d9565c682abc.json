@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "id": "content-7574d9565c682abc",
+  "semantic_id": "s-tt43bu",
+  "content_hash": "75519ff2c8f42cc9386edd649f51b96fe7dc1968884e251fccc3d7b5817dada1",
+  "verdict": "adequate",
+  "note": "This separately states that arrival clicks cannot activate incoming-row controls; message opening is covered separately.",
+  "reviewed_at": "2026-12-09T15:04:17.406Z"
+}

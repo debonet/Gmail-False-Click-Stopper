@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "id": "content-256b1df6c3fea973",
+  "semantic_id": "s-iyrw5w",
+  "content_hash": "2f5984d5d746c78c9bf8c68ec9d184ca3d8a9a3b4a3811b8f77708a5bd504bf9",
+  "verdict": "needs-splitting",
+  "note": "Hidden visibility and unavailable interaction can fail independently; separate these into two statements rooted in the arrival and click motives.",
+  "reviewed_at": "2026-12-09T15:02:45.641Z"
+}

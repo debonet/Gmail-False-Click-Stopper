@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "id": "content-050383937d15fcd0",
+  "semantic_id": "m-6fz7sj",
+  "content_hash": "b063f8542327cfd1ab16f7c3307afa8ddc29f6d64efe652b7d55de6781de89eb",
+  "verdict": "needs-context",
+  "note": "The user supplied conversation identifies It as the Gmail Smooth List extension, later renamed Gmail False Click Stopper; preserve the quote and add that referent.",
+  "reviewed_at": "2026-12-09T14:58:50.084Z"
+}

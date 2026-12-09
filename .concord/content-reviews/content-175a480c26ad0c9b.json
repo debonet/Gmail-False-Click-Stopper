@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "id": "content-175a480c26ad0c9b",
+  "semantic_id": "s-94saue",
+  "content_hash": "fe775185c45eca2224d97c6be12164f8d3b91159d2b78f416de575ae9b811aac",
+  "verdict": "adequate",
+  "note": "This states one clean-command outcome: removal of the versioned release directory under dist.",
+  "reviewed_at": "2026-12-09T15:16:46.070Z"
+}

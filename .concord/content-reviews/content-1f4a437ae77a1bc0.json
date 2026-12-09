@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "id": "content-1f4a437ae77a1bc0",
+  "semantic_id": "s-xtrmtj",
+  "content_hash": "29d87369646b1ca59f82b27de2eba7fac21bbb87b5b3afe66d87bc9ff5dbdb27",
+  "verdict": "adequate",
+  "note": "The statement specifies repeated arrivals including a second arrival during an active expansion; the spec defines the reveal behavior.",
+  "reviewed_at": "2026-12-09T15:04:16.934Z"
+}

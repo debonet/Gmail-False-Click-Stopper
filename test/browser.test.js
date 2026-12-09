@@ -1,0 +1,193 @@
+const aAssert = require('node:assert/strict');
+const { spawn: faSpawn } = require('node:child_process');
+const { mkdtempSync: fsMakeTempDirectory, readFileSync: fsReadFile, readdirSync: fvReadDirectory, rmSync: fRemovePath } = require('node:fs');
+const { tmpdir: fsTempDirectory } = require('node:os');
+const { join: fsJoin, resolve: fsResolve } = require('node:path');
+const aNet = require('node:net');
+const { setTimeout: fpDelay } = require('node:timers/promises');
+const { after: fAfter, before: fBefore, test } = require('node:test');
+
+
+const sProjectRoot = fsResolve(__dirname, '..');
+const sChromePath = '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
+const sExtensionSource = fsReadFile(fsJoin(sProjectRoot, 'smooth-list.js'), 'utf8');
+const sExtensionStyles = fsReadFile(fsJoin(sProjectRoot, 'smooth-list.css'), 'utf8');
+let aBrowser;
+let aPage;
+let sChromeStderr = '';
+let xChromeExit = null;
+let idCdpCommand = 0;
+const aPendingCdpCommand = new Map();
+
+function fpzListenPort() {
+  return new Promise((fResolvePort, fReject) => {
+    const aServer = aNet.createServer();
+    aServer.once('error', fReject);
+    aServer.listen(0, '127.0.0.1', () => {
+      const { port: nPort } = aServer.address();
+      aServer.close(() => fResolvePort(nPort));
+    });
+  });
+}
+
+async function fpsWaitForDebugger(nPort) {
+  for (let nAttempt = 0; nAttempt < 100; nAttempt++) {
+    try {
+      const aResponse = await fetch(`http://127.0.0.1:${nPort}/json/list`);
+      if (aResponse.ok) {
+        const aTarget = (await aResponse.json()).find(aPageTarget => aPageTarget.type === 'page');
+        if (aTarget) return aTarget.webSocketDebuggerUrl;
+      }
+    } catch {}
+    await fpDelay(50);
+  }
+  throw new Error(`Chrome DevTools endpoint did not start; exit=${xChromeExit}; invocation=${aBrowser.spawnargs.join(' ')}; stderr=${sChromeStderr}`);
+}
+
+function fpxConnectCdp(sUrl) {
+  const aSocket = new WebSocket(sUrl);
+  aSocket.addEventListener('message', ({ data: aObservedState }) => {
+    const aMessage = JSON.parse(aObservedState);
+    if (!aMessage.id) return;
+    const aPendingRequest = aPendingCdpCommand.get(aMessage.id);
+    if (!aPendingRequest) return;
+    aPendingCdpCommand.delete(aMessage.id);
+    if (aMessage.error) aPendingRequest.reject(new Error(aMessage.error.message));
+    else aPendingRequest.resolve(aMessage.result);
+  });
+  return new Promise((fResolveSocket, fReject) => {
+    aSocket.addEventListener('open', () => fResolveSocket(aSocket), { once: true });
+    aSocket.addEventListener('error', fReject, { once: true });
+  });
+}
+
+function fpaCdpCommand(sMethod, aParams = {}) {
+  const idCommand = ++idCdpCommand;
+  return new Promise((fResolveCommand, fReject) => {
+    aPendingCdpCommand.set(idCommand, { resolve: fResolveCommand, reject: fReject });
+    aPage.send(JSON.stringify({ id: idCommand, method: sMethod, params: aParams }));
+  });
+}
+
+async function fpxEvaluate(sExpression) {
+  const aEvaluationResult = await fpaCdpCommand('Runtime.evaluate', {
+    expression: sExpression,
+    awaitPromise: true,
+    returnByValue: true,
+  });
+  if (aEvaluationResult.exceptionDetails) throw new Error(aEvaluationResult.exceptionDetails.text);
+  return aEvaluationResult.result.value;
+}
+
+fBefore(async () => {
+  for (const sProfileEntry of fvReadDirectory(fsJoin(sProjectRoot, 'tmp'))) {
+    if (sProfileEntry.startsWith('chrome-test-')) fRemovePath(fsJoin(sProjectRoot, 'tmp', sProfileEntry), { recursive: true, force: true });
+  }
+  const nPort = await fpzListenPort();
+  const sChromeProfile = fsMakeTempDirectory(fsJoin(sProjectRoot, 'tmp', 'chrome-test-'));
+  aBrowser = faSpawn(sChromePath, [
+    '--headless=new', '--no-sandbox', '--disable-gpu', '--no-first-run',
+    `--user-data-dir=${sChromeProfile}`, `--remote-debugging-port=${nPort}`, 'about:blank',
+  ], { stdio: ['ignore', 'ignore', 'pipe'] });
+  aBrowser.stderr.setEncoding('utf8');
+  aBrowser.stderr.on('data', sChunk => { sChromeStderr += sChunk; });
+  aBrowser.once('exit', (nExitCode, sExitSignal) => { xChromeExit = `${nExitCode}/${sExitSignal}`; });
+  aBrowser.profile = sChromeProfile;
+  const sDebuggerUrl = await fpsWaitForDebugger(nPort);
+  aPage = await fpxConnectCdp(sDebuggerUrl);
+  await fpaCdpCommand('Page.enable');
+  await fpaCdpCommand('Runtime.enable');
+  await fpaCdpCommand('Page.navigate', { url: 'data:text/html,<html><head></head><body></body></html>' });
+  await fpDelay(100);
+  await fpxEvaluate(`document.head.insertAdjacentHTML('beforeend', ${JSON.stringify(`<style>${sExtensionStyles}</style>`)});`);
+  await fpxEvaluate(`document.body.innerHTML = ${JSON.stringify(`
+    <table style="border-collapse:collapse;border-spacing:0"><tbody id="list">
+      <tr class="zA" data-legacy-thread-id="old"><td><a id="old-link" href="#old">Old message</a><button aria-label="Archive">Archive</button><span aria-label="Drag handle">Drag</span></td></tr>
+      <tr class="zA" data-legacy-thread-id="bottom"><td><a id="bottom-link" href="#bottom">Bottom message</a></td></tr>
+    </tbody></table>`)};
+    document.querySelectorAll('tr').forEach(eRow => { eRow.style.height = '60px'; eRow.style.display='table-row'; });
+    eval(${JSON.stringify(sExtensionSource)})`);
+});
+
+fAfter(async () => {
+  if (aPage) aPage.close();
+  if (aBrowser) {
+    if (aBrowser.exitCode === null && aBrowser.signalCode === null) {
+      await new Promise(fResolveExit => {
+        aBrowser.once('exit', fResolveExit);
+        aBrowser.kill('SIGTERM');
+      });
+    }
+    fRemovePath(aBrowser.profile, { recursive: true, force: true });
+  }
+});
+
+/* {#t-k7gcdn} */ test('new rows expand in place and keep following rows contiguous', async () => {
+  // @proves s-x6ew1e@bcc1514
+  // @proves s-ren8by@2e71c3f
+  // @proves s-tnxx7b@a8a6668
+  // @proves s-zr0q2m@fb1d35b
+  await fpxEvaluate(`window.originalOldTop=document.querySelector('[data-legacy-thread-id="old"]').getBoundingClientRect().top`);
+  await fpxEvaluate(`document.querySelector('#list').insertAdjacentHTML('afterbegin', '<tr class="zA" data-legacy-thread-id="new"><td><a id="new-link" href="#new">New message</a><button aria-label="Archive">Archive</button></td></tr>');`);
+  const aInitialGeometry = await fpxEvaluate(`(() => { const eRow=document.querySelector('[data-gsl-grow]'); const eRowBelow=document.querySelector('[data-legacy-thread-id="old"]'); return {height:eRow.getBoundingClientRect().height, below:eRowBelow.getBoundingClientRect().top-eRow.getBoundingClientRect().bottom, displacement:eRowBelow.getBoundingClientRect().top-window.originalOldTop, insertionTop:eRow.getBoundingClientRect().top, marker:eRow?.getAttribute('data-legacy-thread-id')}; })()`);
+  aAssert.equal(aInitialGeometry.height, 1);
+  aAssert.equal(aInitialGeometry.below, 0);
+  aAssert.equal(aInitialGeometry.displacement, 1);
+  aAssert.equal(aInitialGeometry.insertionTop, await fpxEvaluate('window.originalOldTop'));
+  aAssert.equal(aInitialGeometry.marker, 'new');
+  const vrSampledHeight = await fpxEvaluate(`new Promise(fResolve => { const eRow=document.querySelector('[data-gsl-grow]'); const vrHeight=[]; const fSample=()=>{ vrHeight.push(eRow.getBoundingClientRect().height); if(vrHeight.length<5) requestAnimationFrame(fSample); else fResolve(vrHeight); }; requestAnimationFrame(fSample); })`);
+  aAssert.ok(vrSampledHeight[0] < vrSampledHeight[1] && vrSampledHeight[1] < vrSampledHeight[2] && vrSampledHeight[2] < vrSampledHeight[3], JSON.stringify(vrSampledHeight));
+  const rFollowingGap = await fpxEvaluate(`(() => { const eRow=document.querySelector('[data-gsl-grow]'); const aBounds=eRow.getBoundingClientRect(); return Math.abs(document.querySelector('[data-legacy-thread-id="old"]').getBoundingClientRect().top-aBounds.bottom); })()`);
+  aAssert.ok(rFollowingGap <= 1, `gap was ${rFollowingGap}px`);
+});
+
+/* {#t-8ujc79} */ test('a second arrival receives a one-pixel reveal while the first is growing', async () => {
+  // @proves s-xtrmtj@77511d0
+  await fpxEvaluate(`document.querySelector('#list').insertAdjacentHTML('afterbegin', '<tr class="zA" data-legacy-thread-id="second"><td><a id="second-link" href="#second">Second</a><button aria-label="Archive">Archive</button></td></tr>');`);
+  const rHeight = await fpxEvaluate(`document.querySelector('[data-legacy-thread-id="second"]').getBoundingClientRect().height`);
+  aAssert.equal(rHeight, 1);
+});
+
+/* {#t-h3o615} */ test('incoming rows and controls stay unavailable until reveal finishes', async () => {
+  // @proves s-j0d3g8@bd758c7
+  // @proves s-1xmlrg@dcf1cc6
+  // @proves s-7h5ptz@ec0a466
+  // @proves s-tt43bu@5837e88
+  // @proves s-j9j0o8@60f98b2
+  await fpxEvaluate(`window.incomingClicks=0; document.querySelector('[data-legacy-thread-id="second"]').addEventListener('click',()=>window.incomingClicks++);`);
+  const aPoint = await fpxEvaluate(`(() => { const eRow=document.querySelector('[data-legacy-thread-id="second"]'); const aBounds=eRow.getBoundingClientRect(); const eHit=document.elementFromPoint(aBounds.left+5,aBounds.top+0.5); return {hidden:getComputedStyle(eRow.cells[0]).visibility==='hidden',blocked:!eRow.contains(eHit),x:aBounds.left+5,y:aBounds.top+0.5}; })()`);
+  await fpaCdpCommand('Input.dispatchMouseEvent', { type: 'mousePressed', x: aPoint.x, y: aPoint.y, button: 'left', clickCount: 1 });
+  await fpaCdpCommand('Input.dispatchMouseEvent', { type: 'mouseReleased', x: aPoint.x, y: aPoint.y, button: 'left', clickCount: 1 });
+  const cClick = await fpxEvaluate('window.incomingClicks');
+  const aClickState = { ...aPoint, clicks: cClick };
+  aAssert.equal(aClickState.hidden, true);
+  aAssert.equal(aClickState.blocked, true);
+  aAssert.equal(aClickState.clicks, 0);
+});
+
+/* {#t-byj0y7} */ test('hover icon and drag-handle mutations do not restart the reveal', async () => {
+  // @proves s-sf2e5o@d35bcd3
+  // @proves s-j4aw9v@4f005a2
+  await fpxEvaluate(`(() => { const eRow=document.querySelector('[data-legacy-thread-id="old"]'); for(const eControl of [eRow.querySelector('button'),eRow.querySelector('span')]) eControl.addEventListener('mouseenter',()=>{ for(let nMutation=0;nMutation<12;nMutation++){ eControl.classList.toggle('hovered'); eControl.setAttribute('title',String(nMutation)); } }); })()`);
+  const vControlLocation = await fpxEvaluate(`['button','span'].map(sSelector=>{const aBounds=document.querySelector('[data-legacy-thread-id="old"] '+sSelector).getBoundingClientRect();return {x:aBounds.left+aBounds.width/2,y:aBounds.top+aBounds.height/2};})`);
+  for (const aPoint of vControlLocation) {
+    await fpaCdpCommand('Input.dispatchMouseEvent', { type: 'mouseMoved', x: aPoint.x, y: aPoint.y });
+  }
+  const aObservedState = await fpxEvaluate(`(() => { const eRow=document.querySelector('[data-legacy-thread-id="old"]'); const eGrowingRow=document.querySelector('[data-legacy-thread-id="second"]'); return {buttons:eRow.querySelectorAll('button').length,handle:!!eRow.querySelector('span'),visibility:getComputedStyle(eRow.querySelector('button')).visibility,growMarker:eGrowingRow.getAttribute('data-gsl-grow'),height:eGrowingRow.getBoundingClientRect().height}; })()`);
+  aAssert.equal(aObservedState.buttons, 1);
+  aAssert.equal(aObservedState.handle, true);
+  aAssert.equal(aObservedState.visibility, 'visible');
+  aAssert.equal(aObservedState.growMarker, '');
+  aAssert.ok(aObservedState.height > 1);
+});
+
+/* {#t-avuhrg} */ test('removal fades before closing its gap without an extra movement animation', async () => {
+  // @proves s-32y0yq@bfaa691
+  // @proves s-muddzb@580fb4e
+  const aObservation = await fpxEvaluate(`new Promise(fResolve => { const eRow=document.querySelector('[data-legacy-thread-id="bottom"]'); eRow.remove(); setTimeout(()=>fResolve({exists:!!document.querySelector('[data-gsl-gap]'),opacity:document.querySelector('[data-gsl-visual]')?.style.opacity}),100); })`);
+  aAssert.equal(aObservation.exists, true);
+  aAssert.ok(Number(aObservation.opacity) < 1);
+  await fpDelay(800);
+  const bGapRemoved = await fpxEvaluate(`!document.querySelector('[data-gsl-gap]')`);
+  aAssert.equal(bGapRemoved, true);
+});

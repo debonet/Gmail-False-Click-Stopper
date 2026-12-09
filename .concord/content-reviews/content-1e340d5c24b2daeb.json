@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "id": "content-1e340d5c24b2daeb",
+  "semantic_id": "s-v508af",
+  "content_hash": "0e1b7449112976441aad9140d0e57fdaf82cf077c6ce08bd555f373e60ffd466",
+  "verdict": "needs-splitting",
+  "note": "The test command's scope and its exit-status behavior can fail independently; split them into separate obligations.",
+  "reviewed_at": "2026-12-09T15:13:52.755Z"
+}

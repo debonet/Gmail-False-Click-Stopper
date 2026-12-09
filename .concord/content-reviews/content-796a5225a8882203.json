@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "id": "content-796a5225a8882203",
+  "semantic_id": "s-9wqun6",
+  "content_hash": "7ffed0cd2162fccac47fb0ba7bf6f1d7f3adf210cde9cca7db728555f556949c",
+  "verdict": "adequate",
+  "note": "The statement defines one packaging outcome: a versioned directory under dist built from current extension files.",
+  "reviewed_at": "2026-12-09T15:13:52.882Z"
+}

@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "id": "content-a4d4aab0967e3935",
+  "semantic_id": "s-x6ew1e",
+  "content_hash": "9317d269cc6ce8220e842d35ddc055e6cf049f64e414d79b81e5707dfd232bae",
+  "verdict": "adequate",
+  "note": "The statement specifies the next-row displacement at the initial frame as one pixel.",
+  "reviewed_at": "2026-12-09T14:58:51.070Z"
+}

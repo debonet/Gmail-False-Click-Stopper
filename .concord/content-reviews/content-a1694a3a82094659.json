@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "id": "content-a1694a3a82094659",
+  "semantic_id": "s-sf2e5o",
+  "content_hash": "77b1b55551438a6e4b4d31c927130ebd70ee52844178f3409d9352736c0279db",
+  "verdict": "adequate",
+  "note": "This states one independently testable action-icon hover outcome, separate from drag-handle hover.",
+  "reviewed_at": "2026-12-09T15:10:00.710Z"
+}

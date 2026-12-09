@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "id": "content-40131d723fe3739b",
+  "semantic_id": "s-eik1h0",
+  "content_hash": "a2186033fe81082dc193c334618d04017ba0dd1a2b0f4c97b40d301a7bcbe8f6",
+  "verdict": "needs-splitting",
+  "note": "Action-icon hover and drag-handle hover are separate triggers and can produce independently testable outcomes; split them.",
+  "reviewed_at": "2026-12-09T15:05:42.038Z"
+}

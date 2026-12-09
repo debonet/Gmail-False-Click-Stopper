@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "id": "content-dacd052de73bbc8b",
+  "semantic_id": "s-5jnjxq",
+  "content_hash": "c0dd82de0bc98313eb57497d974ec85b835c197b3e46f6b28122ed677f1f9159",
+  "verdict": "needs-splitting",
+  "note": "Removing the versioned directory and the ZIP are separately verifiable cleanup outcomes; split the statement.",
+  "reviewed_at": "2026-12-09T15:15:10.731Z"
+}

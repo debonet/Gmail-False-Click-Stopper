@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "id": "content-f5d5036fce1380d9",
+  "semantic_id": "m-4yu7oa",
+  "content_hash": "9697f78a39d4e9934ca7b097e204685d0fde659947ba384cd44ec46216035104",
+  "verdict": "adequate",
+  "note": "The context identifies the list as Gmail's displayed message list and the items as incoming email rows while the extension is enabled.",
+  "reviewed_at": "2026-12-09T15:02:44.210Z"
+}

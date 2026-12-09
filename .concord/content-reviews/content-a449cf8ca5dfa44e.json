@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "id": "content-a449cf8ca5dfa44e",
+  "semantic_id": "m-htao1h",
+  "content_hash": "c8bd760267f243a762a35f464eeaf5e37bc59affc4bb7de2730b2868d5dce055",
+  "verdict": "adequate",
+  "note": "The context identifies a user-triggered Gmail message-row deletion and its resulting list gap.",
+  "reviewed_at": "2026-12-09T15:10:00.098Z"
+}

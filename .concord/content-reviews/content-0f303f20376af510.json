@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "id": "content-0f303f20376af510",
+  "semantic_id": "s-5jnjxq",
+  "content_hash": "55e7da152ad42fe6aebae9eff30066aaca6b5d53360054bb2d6fbd655f1fb5b2",
+  "verdict": "adequate",
+  "note": "The statement defines one clean-command outcome for generated release artifacts under dist.",
+  "reviewed_at": "2026-12-09T15:13:53.001Z"
+}

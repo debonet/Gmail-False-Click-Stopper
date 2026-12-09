@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "id": "content-4bf67b4afcf7ff7b",
+  "semantic_id": "m-htao1h",
+  "content_hash": "080c8a9ce53ba3165a1749da32556ea7a6566e4627c18b14386eb3995a8154da",
+  "verdict": "adequate",
+  "note": "The added context identifies the action as deleting a Gmail message row and the resulting list gap.",
+  "reviewed_at": "2026-12-09T15:04:16.581Z"
+}

@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "id": "content-4946fad45f4975b0",
+  "semantic_id": "s-xtrmtj",
+  "content_hash": "47502e2d84f50b16f1b258e0aeec68551f9f0794496c8280062f812ae3589399",
+  "verdict": "adequate",
+  "note": "The statement specifies the same reveal behavior for every arrival, including overlapping arrivals.",
+  "reviewed_at": "2026-12-09T15:02:45.518Z"
+}

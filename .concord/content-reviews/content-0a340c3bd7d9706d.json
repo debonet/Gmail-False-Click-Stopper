@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "id": "content-0a340c3bd7d9706d",
+  "semantic_id": "s-8n5cbs",
+  "content_hash": "dce1b5836270de519b13d6d5f0c09af7d759f0beff97763ade63559a1ac247d2",
+  "verdict": "adequate",
+  "note": "The release archive filename follows the versioned naming pattern as one format requirement.",
+  "reviewed_at": "2026-12-09T15:05:42.758Z"
+}

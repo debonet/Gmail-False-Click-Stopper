@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "id": "content-c290385ca6d80dbf",
+  "semantic_id": "s-fhtgxz",
+  "content_hash": "4d78df6f8675a8cbecf6b6065b25af1d8b9d49fcbc63098d96eff6c9973a1ac7",
+  "verdict": "adequate",
+  "note": "This states one independently testable relationship: manifest version matches the directory name.",
+  "reviewed_at": "2026-12-09T15:10:01.084Z"
+}

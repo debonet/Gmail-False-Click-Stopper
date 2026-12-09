@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "id": "content-ff8eec25980af0fd",
+  "semantic_id": "s-24qltj",
+  "content_hash": "b7e902ad1c7b209415b84c9005f94ebf1dd436050c31056005c88f18b0cfcd1f",
+  "verdict": "adequate",
+  "note": "The statement specifies the extension display name as one manifest property.",
+  "reviewed_at": "2026-12-09T15:05:42.640Z"
+}

@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "id": "content-513bf635f380a688",
+  "semantic_id": "s-1xmlrg",
+  "content_hash": "fdf08df496d0376e93a5e6ba7ca4f8bb17b5418e7199799db338639b1d2ad234",
+  "verdict": "adequate",
+  "note": "This states one independently testable rule: incoming-row hover controls cannot be activated during arrival.",
+  "reviewed_at": "2026-12-09T15:04:17.286Z"
+}

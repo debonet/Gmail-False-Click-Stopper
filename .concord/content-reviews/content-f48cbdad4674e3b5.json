@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "id": "content-f48cbdad4674e3b5",
+  "semantic_id": "s-b9yc1w",
+  "content_hash": "faaa120b135c5126433a4ee0e8bcfd7a951b46e12468dfb65611f16d7fff6e49",
+  "verdict": "adequate",
+  "note": "The release directory's versioned name is independently checkable; archive naming is separate.",
+  "reviewed_at": "2026-12-09T15:05:42.399Z"
+}

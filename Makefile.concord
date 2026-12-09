@@ -1,0 +1,17 @@
+--- a/Makefile
++++ b/Makefile
+@@ -5,1 +5,4 @@
++@implements s-3oqfxf@869eecc
++@implements s-c9zt8c@9f0281f
++@tested-by #t-0j2lgi
+ test:
+@@ -8,1 +11,4 @@
++@implements s-9wqun6@d404a80
++@implements s-e26z9j@bf079c0
++@tested-by #t-8wo4oj
+ package:
+@@ -11,1 +17,4 @@
++@implements s-94saue@15defa6
++@implements s-mb1u7g@5088d0c
++@tested-by #t-9muefm
+ clean:

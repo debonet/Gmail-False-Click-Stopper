@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "id": "content-23633091fbc63b15",
+  "semantic_id": "s-3oqfxf",
+  "content_hash": "c2908bf84ad95caac5d62940c014b3b4d0aa26d7182f9749e6dd83c0dd758e2c",
+  "verdict": "adequate",
+  "note": "This states one test-command scope: make test runs the complete automated suite.",
+  "reviewed_at": "2026-12-09T15:15:10.488Z"
+}

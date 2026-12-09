@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "id": "content-523ecbddc14b16ec",
+  "semantic_id": "s-4tbl78",
+  "content_hash": "8e48381bf3f02a33ef844e262c461e658688cb0174793115df8a0146cddcf703",
+  "verdict": "needs-splitting",
+  "note": "Manifest-to-directory and manifest-to-archive version matches are independent relationships; split them.",
+  "reviewed_at": "2026-12-09T15:05:42.520Z"
+}

@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "id": "content-bda95aefbfc4d6e0",
+  "semantic_id": "s-3bgcsn",
+  "content_hash": "d5643129054d818c4b6b7a1886022f88e613368ecbd806c8a9a37572641958c7",
+  "verdict": "adequate",
+  "note": "This states one independently testable relationship: manifest version matches the archive filename.",
+  "reviewed_at": "2026-12-09T15:10:01.206Z"
+}

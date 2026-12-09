@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "id": "content-22da5532c64cf7e4",
+  "semantic_id": "s-mn0ede",
+  "content_hash": "2b8b658933af3cb049d04c7b7d91effb8584086449830307b78f6d18bc4f9d34",
+  "verdict": "adequate",
+  "note": "The statement specifies one independently testable version format with three numeric components.",
+  "reviewed_at": "2026-12-09T15:05:42.879Z"
+}

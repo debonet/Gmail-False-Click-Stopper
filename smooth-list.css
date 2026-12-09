@@ -1,0 +1,42 @@
+/* The real Gmail row occupies exactly the growing height. Its contents are
+   temporarily hidden; a noninteractive visual copy is clipped to that height. */
+/* @implements s-x6ew1e@bcc1514 */
+/* @implements s-ren8by@2e71c3f */
+/* @implements s-tnxx7b@a8a6668 */
+/* @implements s-zr0q2m@fb1d35b */
+/* @implements s-j0d3g8@bd758c7 */
+/* @implements s-1xmlrg@dcf1cc6 */
+/* @tested-by #t-k7gcdn */
+/* @tested-by #t-h3o615 */
+tr[data-gsl-grow] {
+  height: var(--gsl-height) !important;
+  min-height: 0 !important;
+  max-height: var(--gsl-height) !important;
+  box-sizing: border-box !important;
+  padding: 0 !important;
+  border-width: 0 !important;
+  line-height: 0 !important;
+  font-size: 0 !important;
+  overflow: hidden !important;
+  pointer-events: none !important;
+  transition: none !important;
+  overflow-anchor: none !important;
+}
+tr[data-gsl-grow] > * {
+  height: var(--gsl-height) !important;
+  min-height: 0 !important;
+  max-height: var(--gsl-height) !important;
+  box-sizing: border-box !important;
+  padding: 0 !important;
+  border-width: 0 !important;
+  font-size: 0 !important;
+  line-height: 0 !important;
+  visibility: hidden !important;
+  pointer-events: none !important;
+}
+tr[data-gsl-grow] > * > * { display: none !important; }
+tr[data-gsl-grow] * { pointer-events: none !important; }
+/* Do not allow the browser's scroll anchoring to offset the real expansion. */
+table:has(tr[data-gsl-grow]), table:has(tr[data-gsl-gap]) { overflow-anchor: none !important; }
+[data-gsl-visual], [data-gsl-visual] * { pointer-events: none !important; }
+[data-gsl-visual] [data-gsl-control] { visibility: hidden !important; }

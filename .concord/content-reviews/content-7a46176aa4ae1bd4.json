@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "id": "content-7a46176aa4ae1bd4",
+  "semantic_id": "s-h43158",
+  "content_hash": "11d8dac4c848c2d12e46e1f0cd0e29d1982c3a71c24d688eb65e5ffc2c3e7238",
+  "verdict": "needs-splitting",
+  "note": "Opening the incoming message and activating one of its controls are independently testable click outcomes; split them into separately rooted statements.",
+  "reviewed_at": "2026-12-09T15:02:45.762Z"
+}

@@ -1,0 +1,20 @@
+{
+  "manifest_version": 3,
+  "name": "Gmail False Click Stopper",
+  "version": "1.0.0",
+  "description": "Prevents accidental clicks when Gmail changes its message list. Subtle animations block clicks on new rows until they settle.",
+  "content_scripts": [
+    {
+      "matches": [
+        "https://mail.google.com/*"
+      ],
+      "css": [
+        "smooth-list.css"
+      ],
+      "js": [
+        "smooth-list.js"
+      ],
+      "run_at": "document_idle"
+    }
+  ]
+}

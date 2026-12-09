@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "id": "content-275a682a2e6ecc36",
+  "semantic_id": "s-e26z9j",
+  "content_hash": "0c09140fe5c95e3e83c47f6fd7c70d797ffd5cbaf423dffb8fbef8cb2cf7c55e",
+  "verdict": "adequate",
+  "note": "This states one archive outcome: make package creates a ZIP under dist containing the versioned release directory.",
+  "reviewed_at": "2026-12-09T15:15:10.610Z"
+}

@@ -1,0 +1,21 @@
+# Product intent
+
+* {#m-6fz7sj} USER: "Nice. There's a critical bug: It causes very rapid flickering of the icons that show up on the message when they are hovered over: See the archive, trash, over, schedule-later, on the right, and the six dot drag handle on the left. (hovering over the drag handle does not cause flickering, but hovering over the icons flickers the drag handle)"
+  Context: "It" refers to the Gmail Smooth List extension, later renamed Gmail False Click Stopper; the icons and drag handle are controls on Gmail message rows.
+
+* {#m-4yu7oa} USER: "Arriving messages did not work properly. The list shifted down suddenly and the new item appeared instantly (like usual). Then the item went blank, but the list did not shift back up, and then the item rolled down into the blank space. This defeats the purpose because the sudden shift is what causes the click to hit the wrong item. The second arriving item didn't even do the blank + animation bit. It just shifted down suddenly with the item appearing -- the default behavior"
+  Context: This describes incoming email rows in Gmail's displayed message list while Gmail False Click Stopper is enabled.
+
+* {#m-2xiikt} USER: "The blinking is back but at much higher frequency"
+
+* {#m-htao1h} USER: "When I delete the list can jump as soon as the fade completes. (this is different from the appearance case, because I triggered the action, so I know things are changing)"
+  Context: This concerns a user-triggered deletion of a Gmail message row and the list space left by that row.
+
+* {#m-4r4oyf} USER: "New messages are still not right. They seem to appear blank out now they're sliding up from the bottom instead of rolling down What I want is: the item to start as a just its first pixel row, at the location where the item ultimately will be place, shifting everything down by 1 pixel, Then expanding it to increasing numbers of rows, continuing to shift the items below down, so that they remain contiguous with the growing new item. once fully grown, allow the icons to appear and function"
+  Context: "The item" is a newly arriving Gmail message row at its final position in the message list; "the icons" are that row's hover controls.
+
+* {#m-k96osz} USER: "Please start calling the project, the zip file, and the enclosing folder: Gmail-False-Click-Stopper-x.x.x"
+
+* {#m-3gh9oi} USER: "For the next release: Project name: Gmail-False-Click-Stopper-0.1.4 ZIP file: Gmail-False-Click-Stopper-0.1.4.zip Enclosing folder: Gmail-False-Click-Stopper-0.1.4/ Chrome extension display name: Gmail False Click Stopper I'll increment the version number with each release."
+
+* {#m-yd8rw1} USER: "Looking good. Let me confirm: during the rolling in of a new item, the hover icons on the new item won't appear and they won't function? In other words: any click that happens during the arrival animation will either go to the item that is moving down (if the click comes in before it moves too far) or will have no effect?"

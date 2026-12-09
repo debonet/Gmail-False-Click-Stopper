@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "id": "content-65150c91f2086c5c",
+  "semantic_id": "m-htao1h",
+  "content_hash": "daa1ff10910291638997c8614792ed417f2e8571c60a10a34584de08c8ea2e09",
+  "verdict": "needs-context",
+  "note": "The project conversation identifies the list and fade as Gmail message-row deletion; preserve the quote and add that referent.",
+  "reviewed_at": "2026-12-09T14:58:50.454Z"
+}

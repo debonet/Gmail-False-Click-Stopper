@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "id": "content-60deecf25b091236",
+  "semantic_id": "s-c9zt8c",
+  "content_hash": "d4b3344ca9966dda8f6431c24557bd6ad68462a87c0414a5e00944b0dadd85f5",
+  "verdict": "adequate",
+  "note": "This states one test-exit condition: make test must fail if any automated test fails; the adjacent statement covers suite scope.",
+  "reviewed_at": "2026-12-09T15:15:10.362Z"
+}
