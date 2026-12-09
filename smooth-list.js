@@ -1,4 +1,4 @@
-/* Gmail False Click Stopper 1.1.1 — actual in-flow row expansion, no row translations. */
+/* Gmail False Click Stopper 1.1.2 — actual in-flow row expansion, no row translations. */
 (() => {
   'use strict';
   // @implements s-x6ew1e@bcc1514
@@ -276,6 +276,7 @@
     aGapState.wrap.remove();
   }
   // @implements s-iu8kcc@1ddae39
+  // @implements s-518aou@d207dff
   // @tested-by #t-q2zp3d
   function fbReattachGap(aGapState) {
     const vCurrentEntry = fvScan();
@@ -285,6 +286,7 @@
       || (aGapState.group?.isConnected ? aGapState.group : null);
     if (!eParent?.isConnected
         || !['TBODY','THEAD','TFOOT'].includes(eParent.tagName)) return false;
+    if (eParent !== aGapState.group) aGapState.preserveLeft = true;
     const eReference = aAnchorEntry?.row.isConnected
       ? (aGapState.after ? aAnchorEntry.row.nextSibling : aAnchorEntry.row)
       : null;
@@ -327,16 +329,18 @@
       height:aPresentation.height, start:null, smooth:bSmooth,
       fadeDuration:msFade, growDuration:msGrow,
       anchorKey:eAnchor?.isConnected?fxIdentity(eAnchor):null,
-      group:eParent, after:bAfter,
+      group:eParent, after:bAfter, preserveLeft:false,
     };
     setGap.add(aGapState);
     fPosition(aGapState.wrap,eGapRow);
+    aGapState.fixedLeft = aGapState.wrap.style.left;
     fSchedule();
   }
   function fSchedule() {
     if(!idAnimationFrame)idAnimationFrame=requestAnimationFrame(fTick);
   }
   // @implements s-iu8kcc@1ddae39
+  // @implements s-518aou@d207dff
   // @tested-by #t-q2zp3d
   function fTick(rNow) {
     idAnimationFrame=0;
@@ -373,7 +377,12 @@
     for(const aGrowState of aGrowingRow.values()) {
       fPosition(aGrowState.wrap,aGrowState.row);
     }
-    for(const aGapState of setGap)fPosition(aGapState.wrap,aGapState.row);
+    for(const aGapState of setGap) {
+      fPosition(aGapState.wrap,aGapState.row);
+      if(aGapState.preserveLeft) {
+        aGapState.wrap.style.left=aGapState.fixedLeft;
+      }
+    }
     if(aGrowingRow.size||setGap.size)fSchedule();
   }
   // @implements s-xtrmtj@77511d0

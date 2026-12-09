@@ -232,16 +232,19 @@ fAfter(async () => {
 
 /* {#t-q2zp3d} */ test('a configured deletion fade survives Gmail replacing its table section', async () => {
   // @proves s-iu8kcc@1ddae39
+  // @proves s-518aou@d207dff
   await fpxEvaluate(`chrome.storage.local.set({msGrow:100,msFade:2000})`);
   await fpxEvaluate(`document.querySelector('#list').insertAdjacentHTML('beforeend', '<tr class="zA" data-legacy-thread-id="fade-duration"><td>Fade duration</td></tr>')`);
   await fpDelay(200);
   await fpxEvaluate(`document.querySelector('[data-legacy-thread-id="fade-duration"]').remove()`);
   await fpDelay(50);
-  await fpxEvaluate(`(() => { const eOldBody=document.querySelector('#list'); const eNewBody=document.createElement('tbody'); eNewBody.id='list'; [...eOldBody.querySelectorAll('tr.zA')].forEach(eRow=>eNewBody.append(eRow)); eOldBody.replaceWith(eNewBody); })()`);
+  const rInitialLeft = await fpxEvaluate(`document.querySelector('[data-gsl-visual]').getBoundingClientRect().left`);
+  await fpxEvaluate(`(() => { const eOldBody=document.querySelector('#list'); const eNewBody=document.createElement('tbody'); eNewBody.id='list'; eNewBody.style.transform='translateX(24px)'; [...eOldBody.querySelectorAll('tr.zA')].forEach(eRow=>eNewBody.append(eRow)); eOldBody.replaceWith(eNewBody); })()`);
   await fpDelay(300);
-  const aFadeState = await fpxEvaluate(`(() => { const eVisual=document.querySelector('[data-gsl-visual]'); return {exists:!!eVisual,opacity:Number(eVisual?.style.opacity)}; })()`);
+  const aFadeState = await fpxEvaluate(`(() => { const eVisual=document.querySelector('[data-gsl-visual]'); return {exists:!!eVisual,opacity:Number(eVisual?.style.opacity),left:eVisual?.getBoundingClientRect().left}; })()`);
   aAssert.equal(aFadeState.exists, true);
   aAssert.ok(aFadeState.opacity > 0.7, `fade opacity was ${aFadeState.opacity}`);
+  aAssert.ok(Math.abs(aFadeState.left-rInitialLeft) <= 1, `visual copy shifted horizontally by ${aFadeState.left-rInitialLeft}px`);
   await fpDelay(1800);
   const bFadeFinished = await fpxEvaluate(`!document.querySelector('[data-gsl-visual]')&&!document.querySelector('[data-gsl-gap]')`);
   aAssert.equal(bFadeFinished, true);
