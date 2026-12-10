@@ -29,3 +29,4 @@
 * {#m-eisvbo} USER: "Better. But when you click it first shifts right, then fades. Need to eliminate that shift"
 
 * {#m-7jse29} USER: "Now the item just disappears leaving a blank slot, instead of fading. The slot then disappears after the delay allowing the list to move up."
+  Follow-up: USER: "It still blanks-out instead of fading"

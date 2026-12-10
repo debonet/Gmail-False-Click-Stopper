@@ -1,4 +1,4 @@
-/* Gmail False Click Stopper 1.1.3 — actual in-flow row expansion, no row translations. */
+/* Gmail False Click Stopper 1.1.4 — actual in-flow row expansion, no row translations. */
 (() => {
   'use strict';
   // @implements s-x6ew1e@bcc1514
@@ -336,6 +336,43 @@
     aGapState.fixedLeft = aGapState.wrap.style.left;
     fSchedule();
   }
+  // @implements s-iu8kcc@1ddae39
+  // @tested-by #t-2bzkx1
+  function fStartBlankGap(aEntry,eAnchor,bAfter=false) {
+    const aPresentation=aEntry.snapshot;
+    const eParent=aEntry.row.parentElement;
+    if(!aPresentation||aPresentation.height<=1
+        ||!eParent?.isConnected
+        ||!['TBODY','THEAD','TFOOT'].includes(eParent.tagName))return;
+    const eGapRow=document.createElement('tr');
+    eGapRow.setAttribute(sGapAttribute,'');
+    eGapRow.setAttribute('aria-hidden','true');
+    eGapRow.inert=true;
+    const eGapCell=document.createElement('td');
+    eGapCell.colSpan=Math.max(1,eAnchor?.cells.length||0,
+      aPresentation.cellWidths.length);
+    fApplyStyle(eGapRow, {
+      height:fsPixel(aPresentation.height),padding:'0',margin:'0',
+      border:'0',pointerEvents:'none',
+    });
+    fApplyStyle(eGapCell, {
+      height:fsPixel(aPresentation.height),padding:'0',margin:'0',
+      border:'0',lineHeight:'0',fontSize:'0',boxSizing:'border-box',
+    });
+    eGapRow.append(eGapCell);
+    eParent.replaceChild(eGapRow,aEntry.row);
+    const aGapState={
+      row:eGapRow,cell:eGapCell,wrap:feVisual(aPresentation),
+      height:aPresentation.height,start:null,smooth:false,
+      fadeDuration:msFade,growDuration:msGrow,
+      anchorKey:eAnchor?.isConnected?fxIdentity(eAnchor):null,
+      group:eParent,after:bAfter,preserveLeft:false,
+    };
+    setGap.add(aGapState);
+    fPosition(aGapState.wrap,eGapRow);
+    aGapState.fixedLeft=aGapState.wrap.style.left;
+    fSchedule();
+  }
   function fSchedule() {
     if(!idAnimationFrame)idAnimationFrame=requestAnimationFrame(fTick);
   }
@@ -446,9 +483,11 @@
     }
     return vMatchedEntry.filter(aEntry=>!setStationaryEntry.has(aEntry));
   }
+  // @implements s-iu8kcc@1ddae39
+  // @tested-by #t-2bzkx1
   function fUpdate() {
     const sNextRoute=location.pathname+location.hash;
-    const vNextEntry=fvScan();
+    let vNextEntry=fvScan();
     if(!bInitialized||sNextRoute!==sRoute) {
       fReset();
       sRoute=sNextRoute;
@@ -456,6 +495,28 @@
       vNextEntry.forEach(fSnapshot);
       bInitialized=true;
       return;
+    }
+    const vPriorEntry=vPreviousMessageEntry;
+    const setBlankedEntry=new Set(vPriorEntry.filter(aEntry=>
+      aEntry.row.isConnected
+        &&aEntry.snapshot?.copy.textContent.trim()
+        &&!aEntry.row.textContent.trim()
+        &&faBounds(aEntry.row).height>1));
+    if(setBlankedEntry.size) {
+      for(const aEntry of setBlankedEntry) {
+        const nEntryIndex=vPriorEntry.indexOf(aEntry);
+        const aFollowingEntry=vPriorEntry.slice(nEntryIndex+1)
+          .find(aCandidateEntry=>!setBlankedEntry.has(aCandidateEntry)
+            &&aCandidateEntry.row.isConnected);
+        const aPrecedingEntry=vPriorEntry.slice(0,nEntryIndex).reverse()
+          .find(aCandidateEntry=>!setBlankedEntry.has(aCandidateEntry)
+            &&aCandidateEntry.row.isConnected);
+        const aAnchorEntry=aFollowingEntry||aPrecedingEntry;
+        fStartBlankGap(aEntry,aAnchorEntry?.row,!aFollowingEntry);
+      }
+      vPreviousMessageEntry=vPriorEntry.filter(aEntry=>
+        !setBlankedEntry.has(aEntry));
+      vNextEntry=fvScan();
     }
     const vPreviousEntry=vPreviousMessageEntry;
     const aEntryByRow=new Map(vPreviousEntry.map(aEntry=>
@@ -584,12 +645,15 @@
       /(?:^|;)\s*(?:display|visibility)\s*:[^;]+/gi,
     )||[]).join(';');
   }
+  // @implements s-iu8kcc@1ddae39
+  // @tested-by #t-2bzkx1
   function fbMutationRelevant(aMutationRecord) {
     const eTarget=aMutationRecord.target;
     if(fbExtensionOwned(eTarget))return false;
     if(aMutationRecord.type==='childList') {
       return [...aMutationRecord.addedNodes,
-        ...aMutationRecord.removedNodes].some(fbContainsMessageRow);
+        ...aMutationRecord.removedNodes].some(fbContainsMessageRow)
+        ||!!eTarget.closest?.(sRowSelector)&&!fbExtensionOwned(eTarget);
     }
     if(aMutationRecord.attributeName==='class') {
       return eTarget.tagName==='TR'

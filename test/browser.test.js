@@ -251,3 +251,19 @@ fAfter(async () => {
   const bFadeFinished = await fpxEvaluate(`!document.querySelector('[data-gsl-visual]')&&!document.querySelector('[data-gsl-gap]')`);
   aAssert.equal(bFadeFinished, true);
 });
+
+/* {#t-2bzkx1} */ test('a message remains visible when Gmail clears its row before removal', async () => {
+  // @proves s-iu8kcc@1ddae39
+  await fpxEvaluate(`chrome.storage.local.set({msGrow:100,msFade:2000})`);
+  await fpxEvaluate(`document.querySelector('#list').insertAdjacentHTML('beforeend', '<tr class="zA" data-legacy-thread-id="blank-before-remove"><td>Blank before remove</td></tr>')`);
+  await fpDelay(200);
+  await fpxEvaluate(`(() => { const eRow=document.querySelector('[data-legacy-thread-id="blank-before-remove"]'); eRow.innerHTML='<td style="height:60px"></td>'; eRow.style.height='60px'; })()`);
+  await fpDelay(300);
+  const aFadeState = await fpxEvaluate(`(() => { const eVisual=document.querySelector('[data-gsl-visual]'); return {exists:!!eVisual,text:eVisual?.textContent,opacity:Number(eVisual?.style.opacity)}; })()`);
+  aAssert.equal(aFadeState.exists, true);
+  aAssert.match(aFadeState.text, /Blank before remove/);
+  aAssert.ok(aFadeState.opacity > 0.7, `fade opacity was ${aFadeState.opacity}`);
+  await fpDelay(1800);
+  const bFadeFinished = await fpxEvaluate(`!document.querySelector('[data-gsl-visual]')`);
+  aAssert.equal(bFadeFinished, true);
+});
