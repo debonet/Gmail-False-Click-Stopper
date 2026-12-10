@@ -1,4 +1,4 @@
-/* Gmail False Click Stopper 1.1.9 — actual in-flow row expansion, no row translations. */
+/* Gmail False Click Stopper 1.1.10 — actual in-flow row expansion, no row translations. */
 (() => {
   'use strict';
   // @implements s-x6ew1e@bcc1514
@@ -279,7 +279,7 @@
     aGapState.wrap.remove();
   }
   // @implements s-4kdf1s@6138aee
-  // @implements s-drmg3l@2377513
+  // @implements s-drmg3l@891ea41
   // @tested-by #t-atcno8
   function fStartRemovalRollup(eRow,eAction) {
     if(aRemovalRollupByRow.has(eRow))return true;
@@ -288,8 +288,6 @@
     const aRollupState={
       row:eRow,action:eAction,start:null,duration:msFade,
       from:rHeight,height:rHeight,
-      pointerEventsValue:eRow.style.getPropertyValue('pointer-events'),
-      pointerEventsPriority:eRow.style.getPropertyPriority('pointer-events'),
       cells:[...eRow.cells].map(eCell=>{
         const aCellStyle=getComputedStyle(eCell);
         return {
@@ -319,7 +317,6 @@
       setRemovalRollup.delete(aRollupState);
       return false;
     }
-    eRow.style.setProperty('pointer-events','none','important');
     fSchedule();
     return true;
   }
@@ -329,10 +326,6 @@
     if(bRestore&&aRollupState.row.isConnected) {
       aRollupState.row.removeAttribute(sRollupAttribute);
       aRollupState.row.style.removeProperty('--gsl-height');
-      if(aRollupState.pointerEventsValue) {
-        aRollupState.row.style.setProperty('pointer-events',
-          aRollupState.pointerEventsValue,aRollupState.pointerEventsPriority);
-      } else aRollupState.row.style.removeProperty('pointer-events');
       for(const aCellState of aRollupState.cells) {
         for(const aStyleState of aCellState.inlineStyles) {
           if(aStyleState.value) {
@@ -362,12 +355,19 @@
   function fHandleRemovalAction(aEvent) {
     const eTarget=aEvent.target?.nodeType===1?aEvent.target:null;
     const eAction=eTarget?.closest('button,[role="button"]');
-    const eRow=eAction?.closest(sRowSelector);
-    if(!eAction||!eRow)return;
-    if(setReplayedAction.has(eAction)) {
+    const eRow=eAction?.closest(sRowSelector)
+      ||eTarget?.closest(sRowSelector);
+    if(!eRow)return;
+    if(eAction&&setReplayedAction.has(eAction)) {
       setReplayedAction.delete(eAction);
       return;
     }
+    if(aRemovalRollupByRow.has(eRow)) {
+      aEvent.preventDefault();
+      aEvent.stopImmediatePropagation();
+      return;
+    }
+    if(!eAction)return;
     const sLabel=[
       eAction.getAttribute('aria-label'),
       eAction.getAttribute('data-tooltip'),
@@ -483,7 +483,7 @@
   }
   // @implements s-iu8kcc@668cb8b
   // @implements s-518aou@d207dff
-  // @implements s-drmg3l@2377513
+  // @implements s-drmg3l@891ea41
   // @implements s-h7wjt5@fc7f5fd
   // @tested-by #t-q2zp3d
   // @tested-by #t-atcno8
@@ -625,7 +625,7 @@
   }
   // @implements s-iu8kcc@668cb8b
   // @implements s-4kdf1s@6138aee
-  // @implements s-drmg3l@2377513
+  // @implements s-drmg3l@891ea41
   // @implements s-h7wjt5@fc7f5fd
   // @tested-by #t-2bzkx1
   // @tested-by #t-atcno8
