@@ -39,3 +39,5 @@
   Follow-up: USER: "What's happening is the item I click on is going blank, BUT A DIFFERENT item is duplicating and rolling down (oddly, instead of rolling up) so I'm getting duplicates in the list. When I delete the magic extra item that rolls down, I only see the blanking but no longer see the roll down behavior for subsequent deletes."
   Follow-up: USER: "The shift is being caused by the insertion of a star to the right of the checkbox and to the left of the important-arrow."
   Follow-up: USER: "Same behavior. Got a screenshot: [Image #1]"
+  Follow-up: USER: "Now the first line is blank too. So when I click delete the entire item blanks, then a pause, then it disappears and the stuff below jumps up."
+  Follow-up: USER: "Are you applying the rollup to the <tr> element? I am able to change the height of the elment (and add overflow=hidden) and it does the right thing."

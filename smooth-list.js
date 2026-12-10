@@ -1,4 +1,4 @@
-/* Gmail False Click Stopper 1.1.11 — actual in-flow row expansion, no row translations. */
+/* Gmail False Click Stopper 1.1.12 — actual in-flow row expansion, no row translations. */
 (() => {
   'use strict';
   // @implements s-x6ew1e@bcc1514
@@ -279,7 +279,7 @@
     aGapState.wrap.remove();
   }
   // @implements s-4kdf1s@3494ec5
-  // @implements s-drmg3l@891ea41
+  // @implements s-drmg3l@ac6c990
   // @tested-by #t-atcno8
   function fStartRemovalRollup(eRow,eAction) {
     if(aRemovalRollupByRow.has(eRow))return true;
@@ -288,22 +288,8 @@
     const aRollupState={
       row:eRow,action:eAction,start:null,duration:msFade,
       from:rHeight,height:rHeight,
-      cells:[...eRow.cells].map(eCell=>{
-        const aCellStyle=getComputedStyle(eCell);
-        return {
-          cell:eCell,
-          paddingTop:Number.parseFloat(aCellStyle.paddingTop)||0,
-          paddingBottom:Number.parseFloat(aCellStyle.paddingBottom)||0,
-          borderTopWidth:Number.parseFloat(aCellStyle.borderTopWidth)||0,
-          borderBottomWidth:Number.parseFloat(aCellStyle.borderBottomWidth)||0,
-          inlineStyles:['padding-top','padding-bottom',
-            'border-top-width','border-bottom-width'].map(sProperty=>({
-              property:sProperty,
-              value:eCell.style.getPropertyValue(sProperty),
-              priority:eCell.style.getPropertyPriority(sProperty),
-            })),
-        };
-      }),
+      oldHeightValue:eRow.style.getPropertyValue('--gsl-height'),
+      oldHeightPriority:eRow.style.getPropertyPriority('--gsl-height'),
       actionDispatched:false,
     };
     fSetHeight(aRollupState,aRollupState.height);
@@ -312,7 +298,10 @@
     setRemovalRollup.add(aRollupState);
     if(Math.abs(faBounds(eRow).height-aRollupState.height)>2) {
       eRow.removeAttribute(sRollupAttribute);
-      eRow.style.removeProperty('--gsl-height');
+      if(aRollupState.oldHeightValue) {
+        eRow.style.setProperty('--gsl-height',aRollupState.oldHeightValue,
+          aRollupState.oldHeightPriority);
+      } else eRow.style.removeProperty('--gsl-height');
       aRemovalRollupByRow.delete(eRow);
       setRemovalRollup.delete(aRollupState);
       return false;
@@ -325,30 +314,14 @@
     aRemovalRollupByRow.delete(aRollupState.row);
     if(bRestore&&aRollupState.row.isConnected) {
       aRollupState.row.removeAttribute(sRollupAttribute);
-      aRollupState.row.style.removeProperty('--gsl-height');
-      for(const aCellState of aRollupState.cells) {
-        for(const aStyleState of aCellState.inlineStyles) {
-          if(aStyleState.value) {
-            aCellState.cell.style.setProperty(aStyleState.property,
-              aStyleState.value,aStyleState.priority);
-          } else aCellState.cell.style.removeProperty(aStyleState.property);
-        }
-      }
+      if(aRollupState.oldHeightValue) {
+        aRollupState.row.style.setProperty('--gsl-height',
+          aRollupState.oldHeightValue,aRollupState.oldHeightPriority);
+      } else aRollupState.row.style.removeProperty('--gsl-height');
     }
   }
   function fSetRollupHeight(aRollupState,rProgress) {
-    const rRemaining=Math.max(0,1-rProgress);
-    fSetHeight(aRollupState,aRollupState.from*rRemaining);
-    for(const aCellState of aRollupState.cells) {
-      aCellState.cell.style.setProperty('padding-top',
-        fsPixel(aCellState.paddingTop*rRemaining),'important');
-      aCellState.cell.style.setProperty('padding-bottom',
-        fsPixel(aCellState.paddingBottom*rRemaining),'important');
-      aCellState.cell.style.setProperty('border-top-width',
-        fsPixel(aCellState.borderTopWidth*rRemaining),'important');
-      aCellState.cell.style.setProperty('border-bottom-width',
-        fsPixel(aCellState.borderBottomWidth*rRemaining),'important');
-    }
+    fSetHeight(aRollupState,aRollupState.from*Math.max(0,1-rProgress));
   }
   // @implements s-4kdf1s@3494ec5
   // @tested-by #t-atcno8
@@ -483,8 +456,8 @@
   }
   // @implements s-iu8kcc@668cb8b
   // @implements s-518aou@d207dff
-  // @implements s-drmg3l@891ea41
-  // @implements s-h7wjt5@fc7f5fd
+  // @implements s-drmg3l@ac6c990
+  // @implements s-h7wjt5@82c1233
   // @tested-by #t-q2zp3d
   // @tested-by #t-atcno8
   function fTick(rNow) {
@@ -625,8 +598,8 @@
   }
   // @implements s-iu8kcc@668cb8b
   // @implements s-4kdf1s@3494ec5
-  // @implements s-drmg3l@891ea41
-  // @implements s-h7wjt5@fc7f5fd
+  // @implements s-drmg3l@ac6c990
+  // @implements s-h7wjt5@82c1233
   // @tested-by #t-2bzkx1
   // @tested-by #t-atcno8
   function fUpdate() {

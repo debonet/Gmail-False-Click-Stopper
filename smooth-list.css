@@ -41,22 +41,9 @@ table:has(tr[data-gsl-grow]), table:has(tr[data-gsl-gap]),
 table:has(tr[data-gsl-rollup]) { overflow-anchor: none !important; }
 [data-gsl-rollup] {
   height: var(--gsl-height) !important;
-  min-height: 0 !important;
-  max-height: var(--gsl-height) !important;
-  box-sizing: border-box !important;
   overflow: hidden !important;
   transition: none !important;
   overflow-anchor: none !important;
-}
-[data-gsl-rollup] > * {
-  height: var(--gsl-height) !important;
-  min-height: 0 !important;
-  max-height: var(--gsl-height) !important;
-  overflow: hidden !important;
-}
-[data-gsl-rollup] > * > * {
-  max-height: var(--gsl-height) !important;
-  overflow: hidden !important;
 }
 [data-gsl-visual], [data-gsl-visual] * { pointer-events: none !important; }
 [data-gsl-visual] [data-gsl-control] { visibility: hidden !important; }

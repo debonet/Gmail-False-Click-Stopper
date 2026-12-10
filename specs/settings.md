@@ -20,6 +20,6 @@ Statement ids: complete
 
 * {#s-oijeub <arch} The extension requests Chrome's storage permission to save animation settings.
 
-* {#s-iu8kcc <m-pnfkju@b90cfc7,m-7jse29@d89a343} A removed message remains visible and fades for the configured removal-fade duration before disappearing, even if Gmail clears its contents, temporarily detaches the list section during a same-folder redraw, or replaces its containing table section.
+* {#s-iu8kcc <m-pnfkju@b90cfc7,m-7jse29@5c638c1} A removed message remains visible and fades for the configured removal-fade duration before disappearing, even if Gmail clears its contents, temporarily detaches the list section during a same-folder redraw, or replaces its containing table section.
 
 * {#s-518aou <m-eisvbo@f7479cf} When Gmail replaces a message table section during deletion, the fading row remains at its initial horizontal screen position.
