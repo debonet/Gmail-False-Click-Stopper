@@ -41,3 +41,8 @@
   Follow-up: USER: "Same behavior. Got a screenshot: [Image #1]"
   Follow-up: USER: "Now the first line is blank too. So when I click delete the entire item blanks, then a pause, then it disappears and the stuff below jumps up."
   Follow-up: USER: "Are you applying the rollup to the <tr> element? I am able to change the height of the elment (and add overflow=hidden) and it does the right thing."
+
+* {#m-uoybph} USER: "When the screen is wide enough, each item is just one line. In that mode, when I click delete, it first goes blank (bad), then redraws the one line and the full line fades properly (good)
+
+  But when the screen is narrowner, each item becomes 3 lines. In that mode, when I click delete, it goes blank (bad), then just the first first line is redrawn (bad) and it fades (good)"
+  Context: This describes Gmail message rows during the extension's delayed delete rollup, with row wrapping changing at narrower viewport widths.

@@ -272,6 +272,22 @@ fAfter(async () => {
   aAssert.equal(bFadeFinished, true);
 });
 
+/* {#t-5f7o0f} */ test('a cleared narrow message row redraws every wrapped line', async () => {
+  // @proves s-dmfk38@c06a858
+  await fpxEvaluate(`chrome.storage.local.set({msGrow:100,msFade:2000})`);
+  await fpxEvaluate(`document.head.insertAdjacentHTML('beforeend','<style>.zA .wrapped-content{display:inline-block;width:100px;white-space:normal;font:16px/20px Arial}</style>'); document.querySelector('#list').closest('table').style.cssText='width:180px;table-layout:fixed;border-collapse:collapse;border-spacing:0'; document.querySelector('#list').insertAdjacentHTML('beforeend', '<tr class="zA" data-legacy-thread-id="wrapped-delete" style="height:60px"><td style="width:180px"><span class="wrapped-content">alpha beta gamma delta epsilon zeta</span></td></tr>')`);
+  await fpDelay(200);
+  const aOriginal = await fpxEvaluate(`(() => { const eSpan=document.querySelector('[data-legacy-thread-id="wrapped-delete"] span'); const aRange=document.createRange(); aRange.selectNodeContents(eSpan.firstChild); return {lines:aRange.getClientRects().length,text:eSpan.textContent,width:eSpan.getBoundingClientRect().width,cssWidth:getComputedStyle(eSpan).width}; })()`);
+  aAssert.equal(aOriginal.lines,3, `fixture should wrap to three lines: ${aOriginal.lines}`);
+  await fpxEvaluate(`document.querySelector('[data-legacy-thread-id="wrapped-delete"]').innerHTML='<td style="height:60px"></td>'`);
+  await fpDelay(50);
+  const aRedrawn = await fpxEvaluate(`(() => { const eVisual=[...document.querySelectorAll('[data-gsl-visual]')].find(eCandidate=>eCandidate.textContent.includes('alpha beta')); const eSpan=eVisual?.querySelector('span'); const aRange=eSpan&&document.createRange(); if(aRange)aRange.selectNodeContents(eSpan.firstChild); return {exists:!!eVisual,text:eSpan?.textContent,lines:aRange?.getClientRects().length,width:eSpan?.getBoundingClientRect().width,cssWidth:eSpan&&getComputedStyle(eSpan).width,visualWidth:eVisual?.getBoundingClientRect().width}; })()`);
+  aAssert.equal(aRedrawn.exists,true);
+  aAssert.equal(aRedrawn.text,aOriginal.text);
+  aAssert.equal(aRedrawn.lines,aOriginal.lines, `redrawn metrics ${JSON.stringify(aRedrawn)} should match original ${JSON.stringify(aOriginal)}`);
+  await fpDelay(2000);
+});
+
 /* {#t-atcno8} */ test('row removal rolls up in place before acting without removing following rows', async () => {
   // @proves s-4kdf1s@3494ec5
   // @proves s-drmg3l@ac6c990

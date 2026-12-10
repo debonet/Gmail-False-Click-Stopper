@@ -1,4 +1,4 @@
-/* Gmail False Click Stopper 1.1.12 — actual in-flow row expansion, no row translations. */
+/* Gmail False Click Stopper 1.1.13 — actual in-flow row expansion, no row translations. */
 (() => {
   'use strict';
   // @implements s-x6ew1e@bcc1514
@@ -127,7 +127,7 @@
   }
   // Copy presentation only. The temporary row is never interactive or recognized
   // as a Gmail message. Keep its full natural height; reveal it with a clipped viewport.
-  const vsPresentationProperty = ['display','box-sizing','padding-top','padding-right','padding-bottom','padding-left',
+  const vsPresentationProperty = ['display','box-sizing','width','min-width','max-width','height','min-height','max-height','padding-top','padding-right','padding-bottom','padding-left',
     'border-top','border-right','border-bottom','border-left','background-color','background-image',
     'color','font-family','font-size','font-weight','font-style','line-height','letter-spacing',
     'text-align','vertical-align','white-space','text-overflow','overflow','flex','align-items',
@@ -555,9 +555,13 @@
     }
     if(bPreserveDeletionFade&&(setGap.size||setRemovalRollup.size))fSchedule();
   }
+  // @implements s-dmfk38@c06a858
+  // @tested-by #t-5f7o0f
   function fSnapshot(aEntry) {
     if(!aGrowingRow.has(aEntry.row)) {
-      aEntry.snapshot=faPresentation(aEntry.row);
+      // Snapshot all descendant styles so a detached visual copy retains the
+      // message's responsive wrapping when Gmail's row class is no longer present.
+      aEntry.snapshot=faPresentation(aEntry.row,true);
     } else {
       aEntry.snapshot=aGrowingRow.get(aEntry.row).p;
     }
