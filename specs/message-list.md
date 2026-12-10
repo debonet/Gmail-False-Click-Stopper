@@ -34,7 +34,7 @@ Statement ids: complete
 
 * {#s-lis5fp <m-6unzw7@44626a6} The extension defers Gmail archive and delete controls rendered as `<li data-tooltip>` inside a message row; Gmail's delegated HTML click handler does not act until the configured row-removal duration finishes, when the requested action runs once.
 
-* {#s-drmg3l <m-7jse29@5c638c1} During a user-triggered row removal, progressively reduce the original `<tr>` element's height and clip its contents with overflow hidden over the configured removal-fade duration; preserve its cells and hover-control state, move following rows upward with it, and add no duplicate visual row.
+* {#s-drmg3l <m-7jse29@5c638c1,m-6unzw7@44626a6} During a user-triggered row removal, progressively reduce the original `<tr>` element's height and clip its contents with overflow hidden over the configured removal-fade duration; preserve its cells and hover-control state, move following rows upward with it, keep the connected target tracked at zero height during Gmail hover mutations, and do not mistake it for an unsolicited removal or add a duplicate visual row.
 
 * {#s-h7wjt5 <m-7jse29@5c638c1} Once the row has collapsed, the extension activates the requested Gmail action and restores the row's original height if Gmail does not remove it.
 

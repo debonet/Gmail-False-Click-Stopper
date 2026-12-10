@@ -1,4 +1,4 @@
-const { cpSync: fCopyFile, mkdirSync: fMakeDirectory, readFileSync: fsReadFile, rmSync: fRemovePath } = require('node:fs');
+const { cpSync: fCopyFile, mkdirSync: fMakeDirectory, readFileSync: fsReadFile, readdirSync: fvReadDirectory, rmSync: fRemovePath } = require('node:fs');
 const { join: fsJoin, resolve: fsResolve } = require('node:path');
 const { spawnSync: faSpawnSync } = require('node:child_process');
 
@@ -17,10 +17,16 @@ const sArchiveName = `${sReleaseDirectoryName}.zip`;
 const sDistDirectory = fsJoin(sProjectRoot, 'dist');
 const sReleaseDirectory = fsJoin(sDistDirectory, sReleaseDirectoryName);
 fMakeDirectory(sDistDirectory, { recursive: true });
-fRemovePath(sReleaseDirectory, { recursive: true, force: true });
-fRemovePath(fsJoin(sDistDirectory, sArchiveName), { force: true });
+// @implements s-9wqun6@8c0554d
+// @tested-by #t-8wo4oj
+for (const sOldRelease of fvReadDirectory(sDistDirectory)) {
+  if (/^Gmail-False-Click-Stopper-\d+\.\d+\.\d+(?:\.zip)?$/.test(sOldRelease)) {
+    fRemovePath(fsJoin(sDistDirectory, sOldRelease), { recursive: true, force: true });
+  }
+}
 fMakeDirectory(sReleaseDirectory, { recursive: true });
 // @implements s-4a05om@6b5e35c
+// @implements s-s796gw@b79ec78
 for (const sReleaseFile of ['manifest.json', 'smooth-list.js', 'smooth-list.css', 'settings.js', 'options.html', 'options.css', 'options.js', 'README.md']) {
   fCopyFile(fsJoin(sProjectRoot, sReleaseFile), fsJoin(sReleaseDirectory, sReleaseFile));
 }

@@ -19,6 +19,7 @@ let sChromeStderr = '';
 let xChromeExit = null;
 let idCdpCommand = 0;
 const aPendingCdpCommand = new Map();
+const aExecutionContextByFrame = new Map();
 
 function fpzListenPort() {
   return new Promise((fResolvePort, fReject) => {
@@ -49,6 +50,21 @@ function fpxConnectCdp(sUrl) {
   const aSocket = new WebSocket(sUrl);
   aSocket.addEventListener('message', ({ data: aObservedState }) => {
     const aMessage = JSON.parse(aObservedState);
+    if(aMessage.method==='Runtime.executionContextCreated') {
+      const aContext=aMessage.params.context;
+      if(aContext.auxData?.isDefault&&aContext.auxData.frameId) {
+        aExecutionContextByFrame.set(aContext.auxData.frameId,aContext.id);
+      }
+      return;
+    }
+    if(aMessage.method==='Runtime.executionContextDestroyed') {
+      for(const [sFrameId,nContextId] of aExecutionContextByFrame) {
+        if(nContextId===aMessage.params.executionContextId) {
+          aExecutionContextByFrame.delete(sFrameId);
+        }
+      }
+      return;
+    }
     if (!aMessage.id) return;
     const aPendingRequest = aPendingCdpCommand.get(aMessage.id);
     if (!aPendingRequest) return;
@@ -77,6 +93,19 @@ async function fpxEvaluate(sExpression) {
     returnByValue: true,
   });
   if (aEvaluationResult.exceptionDetails) throw new Error(aEvaluationResult.exceptionDetails.text);
+  return aEvaluationResult.result.value;
+}
+
+async function fpxEvaluateInContext(sExpression,nContextId) {
+  const aEvaluationResult = await fpaCdpCommand('Runtime.evaluate', {
+    expression:sExpression,
+    awaitPromise:true,
+    returnByValue:true,
+    contextId:nContextId,
+  });
+  if (aEvaluationResult.exceptionDetails) {
+    throw new Error(aEvaluationResult.exceptionDetails.text);
+  }
   return aEvaluationResult.result.value;
 }
 
@@ -309,6 +338,46 @@ fAfter(async () => {
   await fpDelay(600);
   const aAfter = await fpxEvaluate(`({calls:window.delegatedActionCalls,row:!!document.querySelector('[data-legacy-thread-id="delegated-delete"]'),following:!!document.querySelector('[data-legacy-thread-id="delegated-following"]')})`);
   aAssert.deepEqual(aAfter,{calls:1,row:false,following:true});
+});
+
+/* {#t-a3ntqz} */ test('content-script capture blocks Gmail delegated clicks across Chrome isolated worlds', async () => {
+  // @proves s-4kdf1s@3494ec5
+  // @proves s-lis5fp@9d15a44
+  // @proves s-drmg3l@ac6c990
+  const sFrameHtml = `<!doctype html><html><head><style>${sExtensionStyles}html,body{margin:0}table{width:500px;border-collapse:collapse}td{padding:0}.bqY{list-style:none;margin:0;padding:0}.bqX{display:block;height:40px;line-height:40px}</style></head><body><table><tbody id="list"><tr class="zA zE s00Hgd" data-legacy-thread-id="isolated-delete" style="height:60px"><td class="bq4 xY"><ul class="bqY"><li class="bqX bru" data-tooltip="Delete" jsaction="zM6fo">Delete</li></ul></td></tr><tr class="zA" data-legacy-thread-id="isolated-following"><td>Following row</td></tr></tbody></table></body></html>`;
+  await fpxEvaluate(`(() => { const eFrame=document.createElement('iframe'); eFrame.id='isolated-world-test'; eFrame.style.cssText='position:fixed;inset:0;width:800px;height:600px;border:0;z-index:99999'; eFrame.srcdoc=${JSON.stringify(sFrameHtml)}; document.body.append(eFrame); })()`);
+  await fpDelay(150);
+  const aFrameTree = await fpaCdpCommand('Page.getFrameTree');
+  const aChildFrame = aFrameTree.frameTree.childFrames?.[0]?.frame;
+  aAssert.ok(aChildFrame?.id,'iframe frame was not created');
+  const nPageContextId = aExecutionContextByFrame.get(aChildFrame.id);
+  aAssert.ok(nPageContextId,'iframe page context was not observed');
+  const aIsolatedWorld = await fpaCdpCommand('Page.createIsolatedWorld',{
+    frameId:aChildFrame.id,worldName:'gfs-content-script-test',
+  });
+  const nContentContextId = aIsolatedWorld.executionContextId;
+  await fpxEvaluateInContext(`(() => { const eRow=document.querySelector('[data-legacy-thread-id="isolated-delete"]'); window.isolatedActionCalls=0; document.documentElement.addEventListener('click',e=>{if(e.target.closest('li[data-tooltip="Delete"]')){window.isolatedActionCalls++;eRow.remove()}},true); })()`,nPageContextId);
+  await fpxEvaluateInContext(`Object.defineProperty(globalThis,'chrome',{configurable:true,value:{storage:{local:{get:async()=>({msGrow:100,msFade:600}),set:async()=>{}},onChanged:{addListener:()=>{}}}}}); eval(${JSON.stringify(sExtensionSettings)}); eval(${JSON.stringify(sExtensionSource)});`,nContentContextId);
+  await fpxEvaluateInContext(`(() => { const eRow=document.querySelector('[data-legacy-thread-id="isolated-delete"]'); window.isolatedHoverMutations=0; eRow.addEventListener('mouseout',e=>{if(!eRow.contains(e.relatedTarget)){window.isolatedHoverMutations++;eRow.style.setProperty('--gsl-height','0px');const eRefresh=document.createElement('span');eRefresh.dataset.gmailHoverRefresh='';eRow.append(eRefresh)}}); })()`,nPageContextId);
+  await fpDelay(100);
+  const aPoint = await fpxEvaluateInContext(`(() => { const aRect=document.querySelector('[data-legacy-thread-id="isolated-delete"] [data-tooltip="Delete"]').getBoundingClientRect(); return {x:aRect.left+aRect.width/2,y:aRect.top+aRect.height/2}; })()`,nPageContextId);
+  await fpaCdpCommand('Input.dispatchMouseEvent',{type:'mouseMoved',x:aPoint.x,y:aPoint.y});
+  await fpaCdpCommand('Input.dispatchMouseEvent',{type:'mousePressed',x:aPoint.x,y:aPoint.y,button:'left',clickCount:1});
+  await fpaCdpCommand('Input.dispatchMouseEvent',{type:'mouseReleased',x:aPoint.x,y:aPoint.y,button:'left',clickCount:1});
+  await fpxEvaluateInContext(`(() => { const eRow=document.querySelector('[data-legacy-thread-id="isolated-delete"]'); eRow.dispatchEvent(new MouseEvent('mouseout',{bubbles:true,relatedTarget:document.body})); })()`,nPageContextId);
+  await fpDelay(100);
+  const aDuring = await fpxEvaluateInContext(`(() => { const eRow=document.querySelector('[data-legacy-thread-id="isolated-delete"]'); return {calls:window.isolatedActionCalls,row:!!eRow,height:eRow?.getBoundingClientRect().height,following:!!document.querySelector('[data-legacy-thread-id="isolated-following"]'),hoverMutations:window.isolatedHoverMutations,visuals:document.querySelectorAll('[data-gsl-visual]').length,rows:document.querySelectorAll('#list > tr').length}; })()`,nPageContextId);
+  aAssert.equal(aDuring.calls,0,'page-world delegated handler ran on the original click');
+  aAssert.equal(aDuring.row,true,'the original row should remain until rollup completes');
+  aAssert.ok(aDuring.height>0&&aDuring.height<60,`isolated-world row height was ${aDuring.height}`);
+  aAssert.equal(aDuring.following,true);
+  aAssert.ok(aDuring.hoverMutations>0,'shrinking the row should trigger Gmail-like hover markup changes');
+  aAssert.equal(aDuring.visuals,0,'an active rollup must not be mistaken for a separate removed row');
+  aAssert.equal(aDuring.rows,2,'the hover mutation must not create a duplicate list row');
+  await fpDelay(650);
+  const aAfter = await fpxEvaluateInContext(`({calls:window.isolatedActionCalls,row:!!document.querySelector('[data-legacy-thread-id="isolated-delete"]'),following:!!document.querySelector('[data-legacy-thread-id="isolated-following"]')})`,nPageContextId);
+  aAssert.deepEqual(aAfter,{calls:1,row:false,following:true});
+  await fpxEvaluate(`document.querySelector('#isolated-world-test')?.remove()`);
 });
 
 /* {#t-atcno8} */ test('row removal rolls up in place before acting without removing following rows', async () => {

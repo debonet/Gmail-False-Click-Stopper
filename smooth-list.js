@@ -1,4 +1,4 @@
-/* Gmail False Click Stopper 1.1.15 — actual in-flow row expansion, no row translations. */
+/* Gmail False Click Stopper 1.1.16 — actual in-flow row expansion, no row translations. */
 (() => {
   'use strict';
   // @implements s-x6ew1e@bcc1514
@@ -68,6 +68,11 @@
     return aBounds.width > 0 && aBounds.height > 0
       && getComputedStyle(eRow).visibility === 'visible';
   };
+  // @implements s-drmg3l@ac6c990
+  // @tested-by #t-a3ntqz
+  function fbTrackedRemovalRow(eRow) {
+    return fbVisible(eRow)||aRemovalRollupByRow.has(eRow);
+  }
   function faCanonicalIdentity(eRow) {
     // Prefer actual subject/sender thread markers, never newly inserted hover controls.
     const vIdentityCandidate = [eRow,
@@ -115,7 +120,7 @@
   function fvScan() {
     const vMessageEntry = [], aSeenIdentity = new Set();
     for (const eRow of document.querySelectorAll(sRowSelector)) {
-      if (fbExtensionOwned(eRow) || !fbVisible(eRow)) continue;
+      if (fbExtensionOwned(eRow)||!fbTrackedRemovalRow(eRow)) continue;
       let xIdentity = fxIdentity(eRow);
       if (aSeenIdentity.has(xIdentity)) xIdentity = eRow;
       aSeenIdentity.add(xIdentity);
