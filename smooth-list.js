@@ -1,4 +1,4 @@
-/* Gmail False Click Stopper 1.1.13 — actual in-flow row expansion, no row translations. */
+/* Gmail False Click Stopper 1.1.14 — actual in-flow row expansion, no row translations. */
 (() => {
   'use strict';
   // @implements s-x6ew1e@bcc1514
@@ -324,10 +324,12 @@
     fSetHeight(aRollupState,aRollupState.from*Math.max(0,1-rProgress));
   }
   // @implements s-4kdf1s@3494ec5
+  // @implements s-lis5fp@9d15a44
   // @tested-by #t-atcno8
+  // @tested-by #t-lypioi
   function fHandleRemovalAction(aEvent) {
     const eTarget=aEvent.target?.nodeType===1?aEvent.target:null;
-    const eAction=eTarget?.closest('button,[role="button"]');
+    const eAction=eTarget?.closest('button,[role="button"],li[data-tooltip]');
     const eRow=eAction?.closest(sRowSelector)
       ||eTarget?.closest(sRowSelector);
     if(!eRow)return;

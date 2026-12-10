@@ -46,3 +46,15 @@
 
   But when the screen is narrowner, each item becomes 3 lines. In that mode, when I click delete, it goes blank (bad), then just the first first line is redrawn (bad) and it fades (good)"
   Context: This describes Gmail message rows during the extension's delayed delete rollup, with row wrapping changing at narrower viewport widths.
+
+* {#m-6unzw7} USER: "They're not buttons. They're &lt;li&gt; elements, e.g.:
+
+&lt;li class="bqX brq pW" data-tooltip="Archive" jslog="20281; u014N:xr6bB,cOuCgd,Kr2w4b; 1:WyIjdGhyZWFkLWY6MTg4Mzk2NDkwODM0OTczOTI0NXxtc2ctZjoxODgzOTY0OTA4MzQ5NzM5MjQ1Il0."&gt;&lt;/li&gt;
+
+Where data-tooltip is Archive or Delete
+
+It is &lt;tr&gt;&lt;td&gt;&lt;ul&gt;&lt;li&gt;
+
+The mouse down events seem to be attached to its parents, not to the buttons directly."
+  Follow-up: USER: "It is a click() hanldler on the html element"
+  Context: The elements are Gmail's Archive and Delete message-row controls. The user clarified that the action is handled by a delegated click listener on the `html` element.

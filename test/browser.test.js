@@ -288,6 +288,28 @@ fAfter(async () => {
   await fpDelay(2000);
 });
 
+/* {#t-lypioi} */ test('a delegated HTML click on a tooltip list item waits for row rollup', async () => {
+  // @proves s-lis5fp@9d15a44
+  await fpxEvaluate(`chrome.storage.local.set({msGrow:100,msFade:600})`);
+  await fpxEvaluate(`document.querySelector('#list').insertAdjacentHTML('beforeend', '<tr class="zA" data-legacy-thread-id="delegated-delete" style="height:60px"><td><ul style="list-style:none;margin:0;padding:0"><li class="bqX brq pW" data-tooltip="Delete" style="height:40px;line-height:40px">Delete</li></ul></td></tr><tr class="zA" data-legacy-thread-id="delegated-following"><td>Following row</td></tr>')`);
+  await fpDelay(200);
+  await fpxEvaluate(`(() => { const eRow=document.querySelector('[data-legacy-thread-id="delegated-delete"]'); window.delegatedActionCalls=0; document.documentElement.addEventListener('click',e=>{if(e.target.closest('li[data-tooltip="Delete"]')){window.delegatedActionCalls++;eRow.remove()}},true); })()`);
+  const aPoint = await fpxEvaluate(`(() => { const aRect=document.querySelector('[data-legacy-thread-id="delegated-delete"] [data-tooltip="Delete"]').getBoundingClientRect(); return {x:aRect.left+aRect.width/2,y:aRect.top+aRect.height/2}; })()`);
+  await fpaCdpCommand('Input.dispatchMouseEvent',{type:'mouseMoved',x:aPoint.x,y:aPoint.y});
+  await fpaCdpCommand('Input.dispatchMouseEvent',{type:'mousePressed',x:aPoint.x,y:aPoint.y,button:'left',clickCount:1});
+  await fpaCdpCommand('Input.dispatchMouseEvent',{type:'mouseReleased',x:aPoint.x,y:aPoint.y,button:'left',clickCount:1});
+  await fpDelay(100);
+  const aDuring = await fpxEvaluate(`(() => { const eRow=document.querySelector('[data-legacy-thread-id="delegated-delete"]'); const aBounds=eRow?.getBoundingClientRect(); return {calls:window.delegatedActionCalls,row:!!eRow,height:aBounds?.height,text:eRow?.textContent,following:!!document.querySelector('[data-legacy-thread-id="delegated-following"]')}; })()`);
+  aAssert.equal(aDuring.calls,0);
+  aAssert.equal(aDuring.row,true);
+  aAssert.equal(aDuring.text,'Delete');
+  aAssert.equal(aDuring.following,true);
+  aAssert.ok(aDuring.height>0&&aDuring.height<60,`rollup row height was ${aDuring.height}`);
+  await fpDelay(600);
+  const aAfter = await fpxEvaluate(`({calls:window.delegatedActionCalls,row:!!document.querySelector('[data-legacy-thread-id="delegated-delete"]'),following:!!document.querySelector('[data-legacy-thread-id="delegated-following"]')})`);
+  aAssert.deepEqual(aAfter,{calls:1,row:false,following:true});
+});
+
 /* {#t-atcno8} */ test('row removal rolls up in place before acting without removing following rows', async () => {
   // @proves s-4kdf1s@3494ec5
   // @proves s-drmg3l@ac6c990
