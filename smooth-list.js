@@ -1,4 +1,4 @@
-/* Gmail False Click Stopper 1.1.5 — actual in-flow row expansion, no row translations. */
+/* Gmail False Click Stopper 1.1.6 — actual in-flow row expansion, no row translations. */
 (() => {
   'use strict';
   // @implements s-x6ew1e@bcc1514
@@ -20,6 +20,7 @@
   // @tested-by #t-pzvfx6
   const sRowSelector = 'tr.zA', sGrowAttribute = 'data-gsl-grow';
   const sGapAttribute = 'data-gsl-gap', sVisualAttribute = 'data-gsl-visual';
+  const sMaskAttribute = 'data-gsl-mask';
   let msGrow = 700, msFade = 250;
   let nSettingsRevision = 0;
   const cChangeLimit = 12;
@@ -29,7 +30,9 @@
   const sThreadKeySelector = vsThreadIdAttribute
     .map(sAttribute => `[${sAttribute}]`).join(',');
   const aIdentityMemory = new WeakMap();
-  const aGrowingRow = new Map(), setGap = new Set();
+  const aGrowingRow = new Map(), setGap = new Set(), setRemovalMask = new Set();
+  const aMaskByRow = new WeakMap(), setReplayedAction = new WeakSet();
+  const setCompletedMaskRow = new WeakSet();
   let vPreviousMessageEntry = [];
   let sRoute = location.pathname + location.hash, idAnimationFrame = 0;
   let bInitialized = false;
@@ -275,7 +278,59 @@
     aGapState.row.remove();
     aGapState.wrap.remove();
   }
-  // @implements s-iu8kcc@1ddae39
+  // @implements s-4kdf1s@6138aee
+  // @implements s-drmg3l@7d67212
+  // @tested-by #t-atcno8
+  function fStartRemovalMask(eRow,eAction) {
+    if(aMaskByRow.has(eRow))return;
+    const eMask=document.createElement('div');
+    eMask.setAttribute(sMaskAttribute,'');
+    eMask.setAttribute('aria-hidden','true');
+    eMask.inert=true;
+    fApplyStyle(eMask,{
+      position:'fixed',margin:'0',padding:'0',border:'0',
+      backgroundColor:'rgb(255, 255, 255)',opacity:'0',
+      pointerEvents:'auto',zIndex:'20',transition:'none',
+    });
+    document.body.append(eMask);
+    const aMaskState={
+      row:eRow,action:eAction,mask:eMask,start:null,duration:msFade,
+      opaque:false,actionDispatched:false,
+    };
+    aMaskByRow.set(eRow,aMaskState);
+    setRemovalMask.add(aMaskState);
+    fPosition(eMask,eRow);
+    fSchedule();
+  }
+  function fRemoveRemovalMask(aMaskState) {
+    setRemovalMask.delete(aMaskState);
+    aMaskByRow.delete(aMaskState.row);
+    aMaskState.mask.remove();
+  }
+  // @implements s-4kdf1s@6138aee
+  // @tested-by #t-atcno8
+  function fHandleRemovalAction(aEvent) {
+    const eTarget=aEvent.target?.nodeType===1?aEvent.target:null;
+    const eAction=eTarget?.closest('button,[role="button"]');
+    const eRow=eAction?.closest(sRowSelector);
+    if(!eAction||!eRow)return;
+    if(setReplayedAction.has(eAction)) {
+      setReplayedAction.delete(eAction);
+      return;
+    }
+    const sLabel=[
+      eAction.getAttribute('aria-label'),
+      eAction.getAttribute('data-tooltip'),
+      eAction.getAttribute('title'),
+    ].filter(Boolean).join(' ');
+    if(!/(^|\b)(archive|delete|trash)(\b|$)/i.test(sLabel)
+        ||eAction.disabled
+        ||eAction.getAttribute('aria-disabled')==='true')return;
+    aEvent.preventDefault();
+    aEvent.stopImmediatePropagation();
+    fStartRemovalMask(eRow,eAction);
+  }
+  // @implements s-iu8kcc@668cb8b
   // @implements s-518aou@d207dff
   // @tested-by #t-q2zp3d
   function fbReattachGap(aGapState) {
@@ -294,7 +349,7 @@
     aGapState.group = eParent;
     return true;
   }
-  // @implements s-iu8kcc@1ddae39
+  // @implements s-iu8kcc@668cb8b
   // @tested-by #t-q2zp3d
   function fStartGap(aEntry,eAnchor,bAfter=false,bSmooth=false) {
     const aPresentation = aEntry.snapshot;
@@ -336,7 +391,7 @@
     aGapState.fixedLeft = aGapState.wrap.style.left;
     fSchedule();
   }
-  // @implements s-iu8kcc@1ddae39
+  // @implements s-iu8kcc@668cb8b
   // @tested-by #t-2bzkx1
   function fStartBlankGap(aEntry,eAnchor,bAfter=false) {
     const aPresentation=aEntry.snapshot;
@@ -376,9 +431,12 @@
   function fSchedule() {
     if(!idAnimationFrame)idAnimationFrame=requestAnimationFrame(fTick);
   }
-  // @implements s-iu8kcc@1ddae39
+  // @implements s-iu8kcc@668cb8b
   // @implements s-518aou@d207dff
+  // @implements s-drmg3l@7d67212
+  // @implements s-h7wjt5@03af618
   // @tested-by #t-q2zp3d
+  // @tested-by #t-atcno8
   function fTick(rNow) {
     idAnimationFrame=0;
     for(const aGrowState of [...aGrowingRow.values()]){
@@ -420,12 +478,49 @@
         aGapState.wrap.style.left=aGapState.fixedLeft;
       }
     }
-    if(aGrowingRow.size||setGap.size)fSchedule();
+    for(const aMaskState of [...setRemovalMask]) {
+      if(!aMaskState.row.isConnected) {
+        if(aMaskState.actionDispatched) {
+          fRemoveRemovalMask(aMaskState);
+          continue;
+        }
+        fRemoveRemovalMask(aMaskState);
+        continue;
+      }
+      fPosition(aMaskState.mask,aMaskState.row);
+      if(aMaskState.start===null)aMaskState.start=rNow;
+      const rProgress=Math.min(1,
+        (rNow-aMaskState.start)/Math.max(1,aMaskState.duration));
+      aMaskState.mask.style.opacity=String(rProgress);
+      if(rProgress>=1) {
+        if(aMaskState.opaque) {
+          aMaskState.actionDispatched=true;
+          aMaskState.actionTime=rNow;
+          setCompletedMaskRow.add(aMaskState.row);
+          setReplayedAction.add(aMaskState.action);
+          try {
+            aMaskState.action.click();
+          } catch(aError) {
+            setReplayedAction.delete(aMaskState.action);
+            fRemoveRemovalMask(aMaskState);
+            console.warn('Gmail False Click Stopper: could not replay removal action',aError);
+          }
+        } else {
+          aMaskState.opaque=true;
+        }
+      }
+      if(aMaskState.actionDispatched
+          &&rNow-aMaskState.actionTime>1500) {
+        setCompletedMaskRow.delete(aMaskState.row);
+        fRemoveRemovalMask(aMaskState);
+      }
+    }
+    if(aGrowingRow.size||setGap.size||setRemovalMask.size)fSchedule();
   }
   // @implements s-xtrmtj@77511d0
   // @implements s-32y0yq@bfaa691
   // @implements s-muddzb@580fb4e
-  // @implements s-iu8kcc@1ddae39
+  // @implements s-iu8kcc@668cb8b
   // @tested-by #t-8ujc79
   // @tested-by #t-avuhrg
   // @tested-by #t-q2zp3d
@@ -435,12 +530,15 @@
     }
     if(!bPreserveDeletionFade) {
       for(const aGapState of [...setGap])fRemoveGap(aGapState);
+      for(const aMaskState of [...setRemovalMask]) {
+        fRemoveRemovalMask(aMaskState);
+      }
     }
     if(idAnimationFrame) {
       cancelAnimationFrame(idAnimationFrame);
       idAnimationFrame=0;
     }
-    if(bPreserveDeletionFade&&setGap.size)fSchedule();
+    if(bPreserveDeletionFade&&(setGap.size||setRemovalMask.size))fSchedule();
   }
   function fSnapshot(aEntry) {
     if(!aGrowingRow.has(aEntry.row)) {
@@ -483,8 +581,12 @@
     }
     return vMatchedEntry.filter(aEntry=>!setStationaryEntry.has(aEntry));
   }
-  // @implements s-iu8kcc@1ddae39
+  // @implements s-iu8kcc@668cb8b
+  // @implements s-4kdf1s@6138aee
+  // @implements s-drmg3l@7d67212
+  // @implements s-h7wjt5@03af618
   // @tested-by #t-2bzkx1
+  // @tested-by #t-atcno8
   function fUpdate() {
     const sNextRoute=location.pathname+location.hash;
     let vNextEntry=fvScan();
@@ -499,6 +601,7 @@
     const vPriorEntry=vPreviousMessageEntry;
     const setBlankedEntry=new Set(vPriorEntry.filter(aEntry=>
       aEntry.row.isConnected
+        &&!aMaskByRow.has(aEntry.row)
         &&aEntry.snapshot?.copy.textContent.trim()
         &&!aEntry.row.textContent.trim()
         &&faBounds(aEntry.row).height>1));
@@ -597,6 +700,12 @@
     const fbStationary=aEntry=>setUsedEntry.has(aEntry)
       &&!setMovedOldEntry.has(aEntry);
     for(const aEntry of [...vRemovedEntry,...setMovedOldEntry]) {
+      if(setCompletedMaskRow.has(aEntry.row)) {
+        const aMaskState=aMaskByRow.get(aEntry.row);
+        if(aMaskState)fRemoveRemovalMask(aMaskState);
+        setCompletedMaskRow.delete(aEntry.row);
+        continue;
+      }
       const aGrowState=aGrowingRow.get(aEntry.row);
       if(aGrowState)fFinishGrow(aGrowState);
       const nEntryIndex=vPreviousEntry.indexOf(aEntry);
@@ -645,7 +754,7 @@
       /(?:^|;)\s*(?:display|visibility)\s*:[^;]+/gi,
     )||[]).join(';');
   }
-  // @implements s-iu8kcc@1ddae39
+  // @implements s-iu8kcc@668cb8b
   // @tested-by #t-2bzkx1
   function fbMutationRelevant(aMutationRecord) {
     const eTarget=aMutationRecord.target;
@@ -680,6 +789,9 @@
     }
     return false;
   }
+  // @implements s-4kdf1s@6138aee
+  // @tested-by #t-atcno8
+  document.addEventListener('click',fHandleRemovalAction,true);
   fSafeUpdate();
   new MutationObserver(vMutationRecord=>{
     if(vMutationRecord.some(fbMutationRelevant))fSafeUpdate();
@@ -690,13 +802,13 @@
   });
   addEventListener('hashchange',()=>{fReset();fSafeUpdate();});
   addEventListener('resize',()=>{
-    fReset();
+    fReset(true);
     bInitialized=false;
     fSafeUpdate();
   },{passive:true});
   document.addEventListener('visibilitychange',()=>{
     if(document.hidden) {
-      fReset();
+      fReset(true);
       bInitialized=false;
     } else {
       fSafeUpdate();

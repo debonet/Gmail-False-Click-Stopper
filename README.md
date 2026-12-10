@@ -1,10 +1,10 @@
-# Gmail-False-Click-Stopper-1.1.5
+# Gmail-False-Click-Stopper-1.1.6
 
 A Chrome Manifest V3 extension that prevents accidental clicks when Gmail changes the message list underneath you. Subtle animations block clicks on newly arriving rows until their reveal finishes. It makes no network requests and stores only animation preferences locally.
 
 ## Update or install
 
-1. Extract this ZIP. The enclosing folder is `Gmail-False-Click-Stopper-1.1.5`. For an update, either replace all files in your previous extension folder or remove the old extension and load the new folder.
+1. Extract this ZIP. The enclosing folder is `Gmail-False-Click-Stopper-1.1.6`. For an update, either replace all files in your previous extension folder or remove the old extension and load the new folder.
 2. Open `chrome://extensions`.
 3. If already installed, click Reload on the Gmail False Click Stopper card. Otherwise enable Developer mode, choose Load unpacked, and select the folder containing `manifest.json`.
 4. Refresh Gmail. Ensure only one version of this extension is enabled.
@@ -14,7 +14,7 @@ A Chrome Manifest V3 extension that prevents accidental clicks when Gmail change
 
 - Insertions: start at an actual one-CSS-pixel row height at the final location; expand linearly to natural height over the configured duration (700 ms by default). The browser's table layout moves the subsequent rows; no existing rows are translated or animated independently. A temporary inert visual copy is anchored at the top edge and clipped to the growing row's height. No initial fade or bottom-up translation.
 - New row controls: the live row's contents and pointer events are disabled during growth. The visual copy is noninteractive; recognizable hover-action controls are hidden. The live row and its normal hover behavior return upon completion.
-- Deletions: an in-flow temporary gap holds the old position while the visual copy fades over the configured duration (250 ms by default), then the gap is removed immediately.
+- Deletions: activating an individual message's Archive or Delete control waits for the configured fade duration (250 ms by default). A white mask fades over the intact table row; once opaque, the extension replays the action and removes the mask after Gmail removes the row. Gmail's other removal paths retain the existing gap-and-visual fallback.
 - Existing threads moved to another position: grow at the new location while their old slot fades and then collapses progressively, avoiding a sudden unsolicited shift.
 - Hover: DOM mutations inside rows are ignored unless a known thread identifier changes. Ordinary hover class/style changes never initiate animation. No per-frame rescanning of the message list.
 - Navigation, large list replacements, and unsupported row geometries fall back to Gmail's normal rendering rather than risking a broken layout.

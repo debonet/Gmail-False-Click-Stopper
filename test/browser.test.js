@@ -231,7 +231,7 @@ fAfter(async () => {
 });
 
 /* {#t-q2zp3d} */ test('a configured deletion fade survives Gmail redrawing the message list', async () => {
-  // @proves s-iu8kcc@1ddae39
+  // @proves s-iu8kcc@668cb8b
   // @proves s-518aou@d207dff
   await fpxEvaluate(`chrome.storage.local.set({msGrow:100,msFade:2000})`);
   await fpxEvaluate(`document.querySelector('#list').insertAdjacentHTML('beforeend', '<tr class="zA" data-legacy-thread-id="fade-duration"><td>Fade duration</td></tr>')`);
@@ -247,9 +247,9 @@ fAfter(async () => {
   aAssert.match(aFadeState.text, /Fade duration/);
   aAssert.ok(aFadeState.opacity > 0.7, `fade opacity was ${aFadeState.opacity}`);
   aAssert.ok(Math.abs(aFadeState.left-rInitialLeft) <= 1, `visual copy shifted horizontally by ${aFadeState.left-rInitialLeft}px`);
-  await fpxEvaluate(`document.querySelector('table').append(window.eReplacementBody)`);
-  await fpDelay(100);
-  const aReattachedState = await fpxEvaluate(`(() => ({visual:!!document.querySelector('[data-gsl-visual]'),gap:!!document.querySelector('[data-gsl-gap]'),rows:document.querySelectorAll('#list tr.zA').length,body:!!document.querySelector('#list')}))()`);
+  await fpxEvaluate(`([...document.querySelectorAll('table')].find(eTable=>!eTable.closest('[data-gsl-visual]'))).append(window.eReplacementBody)`);
+  await fpxEvaluate(`new Promise(fResolve=>{ const rDeadline=performance.now()+1000; const fCheck=()=>{ if(document.querySelector('[data-gsl-gap]')||performance.now()>=rDeadline)fResolve(); else requestAnimationFrame(fCheck); }; fCheck(); })`);
+  const aReattachedState = await fpxEvaluate(`(() => { const eList=document.querySelector('#list'); const eRow=eList?.querySelector('tr.zA'); const aRect=eRow?.getBoundingClientRect(); return {visual:!!document.querySelector('[data-gsl-visual]'),gap:!!document.querySelector('[data-gsl-gap]'),parent:eList?.parentElement?.tagName,withinVisual:!!eList?.closest('[data-gsl-visual]'),rows:document.querySelectorAll('tr.zA').length,rowVisible:!!aRect&&aRect.height>0&&getComputedStyle(eRow).visibility==='visible'}; })()`);
   aAssert.ok(aReattachedState.visual&&aReattachedState.gap, JSON.stringify(aReattachedState));
   await fpDelay(1700);
   const bFadeFinished = await fpxEvaluate(`!document.querySelector('[data-gsl-visual]')&&!document.querySelector('[data-gsl-gap]')`);
@@ -257,7 +257,7 @@ fAfter(async () => {
 });
 
 /* {#t-2bzkx1} */ test('a message remains visible when Gmail clears its row before removal', async () => {
-  // @proves s-iu8kcc@1ddae39
+  // @proves s-iu8kcc@668cb8b
   await fpxEvaluate(`chrome.storage.local.set({msGrow:100,msFade:2000})`);
   await fpxEvaluate(`document.querySelector('#list').insertAdjacentHTML('beforeend', '<tr class="zA" data-legacy-thread-id="blank-before-remove"><td>Blank before remove</td></tr>')`);
   await fpDelay(200);
@@ -270,4 +270,30 @@ fAfter(async () => {
   await fpDelay(1800);
   const bFadeFinished = await fpxEvaluate(`!document.querySelector('[data-gsl-visual]')`);
   aAssert.equal(bFadeFinished, true);
+});
+
+/* {#t-atcno8} */ test('row delete waits for a white mask to cover the unchanged table row', async () => {
+  // @proves s-4kdf1s@6138aee
+  // @proves s-drmg3l@7d67212
+  // @proves s-h7wjt5@03af618
+  await fpxEvaluate(`chrome.storage.local.set({msGrow:100,msFade:600})`);
+  await fpxEvaluate(`document.querySelector('#list').insertAdjacentHTML('beforeend', '<tr class="zA" data-legacy-thread-id="masked-delete"><td style="width:260px">Masked delete</td><td style="width:120px">Later column</td><td><button aria-label="Delete">Delete</button></td></tr>')`);
+  await fpDelay(200);
+  await fpxEvaluate(`(() => { const eRow=document.querySelector('[data-legacy-thread-id="masked-delete"]'); window.maskedActionCalls=0; eRow.querySelector('button').addEventListener('click',()=>{window.maskedActionCalls++;eRow.remove()}); })()`);
+  const aBefore = await fpxEvaluate(`(() => { const eRow=document.querySelector('[data-legacy-thread-id="masked-delete"]'); const aRect=eRow.getBoundingClientRect(); const aCells=[...eRow.cells].map(eCell=>{const aCellRect=eCell.getBoundingClientRect();return {left:aCellRect.left,width:aCellRect.width}}); const aButtonRect=eRow.querySelector('button').getBoundingClientRect(); return {x:aButtonRect.left+aButtonRect.width/2,y:aButtonRect.top+aButtonRect.height/2,rowLeft:aRect.left,cells:aCells}; })()`);
+  await fpaCdpCommand('Input.dispatchMouseEvent',{type:'mouseMoved',x:aBefore.x,y:aBefore.y});
+  await fpaCdpCommand('Input.dispatchMouseEvent',{type:'mousePressed',x:aBefore.x,y:aBefore.y,button:'left',clickCount:1});
+  await fpaCdpCommand('Input.dispatchMouseEvent',{type:'mouseReleased',x:aBefore.x,y:aBefore.y,button:'left',clickCount:1});
+  await fpDelay(100);
+  const aDuring = await fpxEvaluate(`(() => { const eRow=document.querySelector('[data-legacy-thread-id="masked-delete"]'); const eMask=document.querySelector('[data-gsl-mask]'); const aCells=[...eRow.cells].map(eCell=>{const aRect=eCell.getBoundingClientRect();return {left:aRect.left,width:aRect.width}}); const aMaskRect=eMask?.getBoundingClientRect(); return {calls:window.maskedActionCalls,row:!!eRow,mask:!!eMask,opacity:Number(eMask&&getComputedStyle(eMask).opacity),background:getComputedStyle(eMask||document.body).backgroundColor,maskLeft:aMaskRect?.left,cells:aCells}; })()`);
+  aAssert.equal(aDuring.calls,0);
+  aAssert.equal(aDuring.row,true);
+  aAssert.equal(aDuring.mask,true);
+  aAssert.ok(aDuring.opacity>0&&aDuring.opacity<1, `mask opacity was ${aDuring.opacity}`);
+  aAssert.equal(aDuring.background,'rgb(255, 255, 255)');
+  aAssert.equal(aDuring.maskLeft,aBefore.rowLeft);
+  aAssert.deepEqual(aDuring.cells,aBefore.cells);
+  await fpDelay(650);
+  const aAfter = await fpxEvaluate(`({calls:window.maskedActionCalls,row:!!document.querySelector('[data-legacy-thread-id="masked-delete"]'),mask:!!document.querySelector('[data-gsl-mask]')})`);
+  aAssert.deepEqual(aAfter,{calls:1,row:false,mask:false});
 });

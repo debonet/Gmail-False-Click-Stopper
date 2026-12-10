@@ -29,3 +29,9 @@ Statement ids: complete
 * {#s-32y0yq <m-htao1h@1e15d91} A user-triggered message removal fades the message row before removing it from the list.
 
 * {#s-muddzb <m-htao1h@1e15d91} After the removal fade completes, the list may close the resulting gap immediately without an additional movement animation.
+
+* {#s-4kdf1s <m-7jse29@eaf88ac} When a user activates an archive or delete control on an individual message row, Gmail does not apply the action until the configured removal-fade duration has elapsed.
+
+* {#s-drmg3l <m-7jse29@eaf88ac} During the removal fade, the message row remains in its original table layout beneath a white mask that transitions from transparent to opaque over the configured removal-fade duration.
+
+* {#s-h7wjt5 <m-7jse29@eaf88ac} Once the mask is opaque, the extension activates the requested Gmail action and removes the mask after Gmail removes the message row.

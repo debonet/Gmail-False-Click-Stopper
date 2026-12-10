@@ -31,3 +31,5 @@
 * {#m-7jse29} USER: "Now the item just disappears leaving a blank slot, instead of fading. The slot then disappears after the delay allowing the list to move up."
   Follow-up: USER: "It still blanks-out instead of fading"
   Follow-up: USER: "Nope. Exactly the same behavior"
+  Follow-up: USER: "Let me propose an alternate approach: instead of mucking with the item, which is a complex part of a table, how about adding a white box as a mask above it, and hav the white box go from transparent to opaque -- effectively causing the item under it to appear as though it is fading. Once fully opaque, remove the item and the mask."
+  Decision: USER: "Delay the action until the fade finishes"
