@@ -1,4 +1,4 @@
-/* Gmail False Click Stopper 1.1.7 — actual in-flow row expansion, no row translations. */
+/* Gmail False Click Stopper 1.1.8 — actual in-flow row expansion, no row translations. */
 (() => {
   'use strict';
   // @implements s-x6ew1e@bcc1514
@@ -20,6 +20,7 @@
   // @tested-by #t-pzvfx6
   const sRowSelector = 'tr.zA', sGrowAttribute = 'data-gsl-grow';
   const sGapAttribute = 'data-gsl-gap', sVisualAttribute = 'data-gsl-visual';
+  const sRollupAttribute = 'data-gsl-rollup';
   let msGrow = 700, msFade = 250;
   let nSettingsRevision = 0;
   const cChangeLimit = 12;
@@ -29,9 +30,9 @@
   const sThreadKeySelector = vsThreadIdAttribute
     .map(sAttribute => `[${sAttribute}]`).join(',');
   const aIdentityMemory = new WeakMap();
-  const aGrowingRow = new Map(), setGap = new Set(), setRemovalFade = new Set();
-  const aRemovalFadeByRow = new WeakMap(), setReplayedAction = new WeakSet();
-  const setCompletedFadeRow = new WeakSet();
+  const aGrowingRow = new Map(), setGap = new Set(), setRemovalRollup = new Set();
+  const aRemovalRollupByRow = new WeakMap(), setReplayedAction = new WeakSet();
+  const setCompletedRollupRow = new WeakSet();
   let vPreviousMessageEntry = [];
   let sRoute = location.pathname + location.hash, idAnimationFrame = 0;
   let bInitialized = false;
@@ -190,7 +191,7 @@
     eWrap.inert = true;
     fApplyStyle(eWrap, {
       position:'fixed', margin:'0', padding:'0', overflow:'hidden',
-      pointerEvents:'none', zIndex:'10', width:fsPixel(aPresentation.width),
+      pointerEvents:'none', zIndex:'2147483647', width:fsPixel(aPresentation.width),
       height:'1px',
     });
     const eTable = document.createElement('table');
@@ -278,37 +279,48 @@
     aGapState.wrap.remove();
   }
   // @implements s-4kdf1s@6138aee
-  // @implements s-drmg3l@e015576
+  // @implements s-drmg3l@6650823
   // @tested-by #t-atcno8
-  function fStartRemovalFade(eRow,eAction) {
-    if(aRemovalFadeByRow.has(eRow))return;
-    const rInitialOpacity=Number(getComputedStyle(eRow).opacity);
-    const aFadeState={
-      row:eRow,action:eAction,start:null,duration:msFade,
-      initialOpacity:Number.isFinite(rInitialOpacity)?rInitialOpacity:1,
-      opacityValue:eRow.style.getPropertyValue('opacity'),
-      opacityPriority:eRow.style.getPropertyPriority('opacity'),
+  function fStartRemovalRollup(eRow,eAction) {
+    if(aRemovalRollupByRow.has(eRow))return true;
+    const aPresentation=faPresentation(eRow,true);
+    if(aPresentation.height<=1||aPresentation.height>1000)return false;
+    const aRollupState={
+      row:eRow,action:eAction,p:aPresentation,
+      wrap:feVisual(aPresentation),start:null,duration:msFade,
+      from:aPresentation.height,height:aPresentation.height,
       pointerEventsValue:eRow.style.getPropertyValue('pointer-events'),
       pointerEventsPriority:eRow.style.getPropertyPriority('pointer-events'),
       actionDispatched:false,
     };
-    aRemovalFadeByRow.set(eRow,aFadeState);
-    setRemovalFade.add(aFadeState);
+    aRollupState.wrap.setAttribute(sRollupAttribute,'');
+    fSetHeight(aRollupState,aRollupState.height);
+    eRow.setAttribute(sGrowAttribute,'');
+    aRemovalRollupByRow.set(eRow,aRollupState);
+    setRemovalRollup.add(aRollupState);
+    fPosition(aRollupState.wrap,eRow);
+    if(Math.abs(faBounds(eRow).height-aRollupState.height)>2) {
+      fFinishGrow(aRollupState);
+      aRemovalRollupByRow.delete(eRow);
+      setRemovalRollup.delete(aRollupState);
+      return false;
+    }
     eRow.style.setProperty('pointer-events','none','important');
     fSchedule();
+    return true;
   }
-  function fRemoveRemovalFade(aFadeState,bRestore=true) {
-    setRemovalFade.delete(aFadeState);
-    aRemovalFadeByRow.delete(aFadeState.row);
-    if(!bRestore||!aFadeState.row.isConnected)return;
-    if(aFadeState.opacityValue) {
-      aFadeState.row.style.setProperty('opacity',aFadeState.opacityValue,
-        aFadeState.opacityPriority);
-    } else aFadeState.row.style.removeProperty('opacity');
-    if(aFadeState.pointerEventsValue) {
-      aFadeState.row.style.setProperty('pointer-events',
-        aFadeState.pointerEventsValue,aFadeState.pointerEventsPriority);
-    } else aFadeState.row.style.removeProperty('pointer-events');
+  function fRemoveRemovalRollup(aRollupState,bRestore=true) {
+    setRemovalRollup.delete(aRollupState);
+    aRemovalRollupByRow.delete(aRollupState.row);
+    if(bRestore&&aRollupState.row.isConnected) {
+      aRollupState.row.removeAttribute(sGrowAttribute);
+      aRollupState.row.style.removeProperty('--gsl-height');
+      if(aRollupState.pointerEventsValue) {
+        aRollupState.row.style.setProperty('pointer-events',
+          aRollupState.pointerEventsValue,aRollupState.pointerEventsPriority);
+      } else aRollupState.row.style.removeProperty('pointer-events');
+    }
+    aRollupState.wrap.remove();
   }
   // @implements s-4kdf1s@6138aee
   // @tested-by #t-atcno8
@@ -329,9 +341,9 @@
     if(!/(^|\b)(archive|delete|trash)(\b|$)/i.test(sLabel)
         ||eAction.disabled
         ||eAction.getAttribute('aria-disabled')==='true')return;
+    if(!fStartRemovalRollup(eRow,eAction))return;
     aEvent.preventDefault();
     aEvent.stopImmediatePropagation();
-    fStartRemovalFade(eRow,eAction);
   }
   // @implements s-iu8kcc@668cb8b
   // @implements s-518aou@d207dff
@@ -436,8 +448,8 @@
   }
   // @implements s-iu8kcc@668cb8b
   // @implements s-518aou@d207dff
-  // @implements s-drmg3l@e015576
-  // @implements s-h7wjt5@9bf75fc
+  // @implements s-drmg3l@6650823
+  // @implements s-h7wjt5@fc7f5fd
   // @tested-by #t-q2zp3d
   // @tested-by #t-atcno8
   function fTick(rNow) {
@@ -481,37 +493,37 @@
         aGapState.wrap.style.left=aGapState.fixedLeft;
       }
     }
-    for(const aFadeState of [...setRemovalFade]) {
-      if(!aFadeState.row.isConnected) {
-        fRemoveRemovalFade(aFadeState,false);
+    for(const aRollupState of [...setRemovalRollup]) {
+      if(!aRollupState.row.isConnected) {
+        fRemoveRemovalRollup(aRollupState,false);
         continue;
       }
-      if(aFadeState.start===null)aFadeState.start=rNow;
+      if(aRollupState.start===null)aRollupState.start=rNow;
       const rProgress=Math.min(1,
-        (rNow-aFadeState.start)/Math.max(1,aFadeState.duration));
-      aFadeState.row.style.setProperty('opacity',String(
-        aFadeState.initialOpacity*(1-rProgress)),'important');
-      if(rProgress>=1&&!aFadeState.actionDispatched) {
-        aFadeState.actionDispatched=true;
-        aFadeState.actionTime=rNow;
-        setCompletedFadeRow.add(aFadeState.row);
-        setReplayedAction.add(aFadeState.action);
+        (rNow-aRollupState.start)/Math.max(1,aRollupState.duration));
+      fSetHeight(aRollupState,aRollupState.from*(1-rProgress));
+      fPosition(aRollupState.wrap,aRollupState.row);
+      if(rProgress>=1&&!aRollupState.actionDispatched) {
+        aRollupState.actionDispatched=true;
+        aRollupState.actionTime=rNow;
+        setCompletedRollupRow.add(aRollupState.row);
+        setReplayedAction.add(aRollupState.action);
         try {
-          aFadeState.action.click();
+          aRollupState.action.click();
         } catch(aError) {
-          setReplayedAction.delete(aFadeState.action);
-          setCompletedFadeRow.delete(aFadeState.row);
-          fRemoveRemovalFade(aFadeState);
+          setReplayedAction.delete(aRollupState.action);
+          setCompletedRollupRow.delete(aRollupState.row);
+          fRemoveRemovalRollup(aRollupState);
           console.warn('Gmail False Click Stopper: could not replay removal action',aError);
         }
       }
-      if(aFadeState.actionDispatched
-          &&rNow-aFadeState.actionTime>1500) {
-        setCompletedFadeRow.delete(aFadeState.row);
-        fRemoveRemovalFade(aFadeState);
+      if(aRollupState.actionDispatched
+          &&rNow-aRollupState.actionTime>1500) {
+        setCompletedRollupRow.delete(aRollupState.row);
+        fRemoveRemovalRollup(aRollupState);
       }
     }
-    if(aGrowingRow.size||setGap.size||setRemovalFade.size)fSchedule();
+    if(aGrowingRow.size||setGap.size||setRemovalRollup.size)fSchedule();
   }
   // @implements s-xtrmtj@77511d0
   // @implements s-32y0yq@bfaa691
@@ -526,15 +538,15 @@
     }
     if(!bPreserveDeletionFade) {
       for(const aGapState of [...setGap])fRemoveGap(aGapState);
-      for(const aFadeState of [...setRemovalFade]) {
-        fRemoveRemovalFade(aFadeState);
+      for(const aRollupState of [...setRemovalRollup]) {
+        fRemoveRemovalRollup(aRollupState);
       }
     }
     if(idAnimationFrame) {
       cancelAnimationFrame(idAnimationFrame);
       idAnimationFrame=0;
     }
-    if(bPreserveDeletionFade&&(setGap.size||setRemovalFade.size))fSchedule();
+    if(bPreserveDeletionFade&&(setGap.size||setRemovalRollup.size))fSchedule();
   }
   function fSnapshot(aEntry) {
     if(!aGrowingRow.has(aEntry.row)) {
@@ -579,8 +591,8 @@
   }
   // @implements s-iu8kcc@668cb8b
   // @implements s-4kdf1s@6138aee
-  // @implements s-drmg3l@e015576
-  // @implements s-h7wjt5@9bf75fc
+  // @implements s-drmg3l@6650823
+  // @implements s-h7wjt5@fc7f5fd
   // @tested-by #t-2bzkx1
   // @tested-by #t-atcno8
   function fUpdate() {
@@ -597,7 +609,7 @@
     const vPriorEntry=vPreviousMessageEntry;
     const setBlankedEntry=new Set(vPriorEntry.filter(aEntry=>
       aEntry.row.isConnected
-        &&!aRemovalFadeByRow.has(aEntry.row)
+        &&!aRemovalRollupByRow.has(aEntry.row)
         &&aEntry.snapshot?.copy.textContent.trim()
         &&!aEntry.row.textContent.trim()
         &&faBounds(aEntry.row).height>1));
@@ -689,17 +701,17 @@
       }
       fSnapshot(aNextEntry);
     }
-    // Deletions keep their old layout slot while fading; after fade the gap may
-    // close immediately, as requested. No existing row is ever translated.
+    // Unsolicited deletions hold their old layout slot while fading. Deliberate
+    // row actions use a rollup so following rows move with the shrinking row.
     const setMovedOldEntry=new Set(vMovedEntry.map(aEntry=>
       aMatchedEntry.get(aEntry)));
     const fbStationary=aEntry=>setUsedEntry.has(aEntry)
       &&!setMovedOldEntry.has(aEntry);
     for(const aEntry of [...vRemovedEntry,...setMovedOldEntry]) {
-      if(setCompletedFadeRow.has(aEntry.row)) {
-        const aFadeState=aRemovalFadeByRow.get(aEntry.row);
-        if(aFadeState)fRemoveRemovalFade(aFadeState,false);
-        setCompletedFadeRow.delete(aEntry.row);
+      if(setCompletedRollupRow.has(aEntry.row)) {
+        const aRollupState=aRemovalRollupByRow.get(aEntry.row);
+        if(aRollupState)fRemoveRemovalRollup(aRollupState,false);
+        setCompletedRollupRow.delete(aEntry.row);
         continue;
       }
       const aGrowState=aGrowingRow.get(aEntry.row);

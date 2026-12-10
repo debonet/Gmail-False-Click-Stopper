@@ -40,3 +40,6 @@ tr[data-gsl-grow] * { pointer-events: none !important; }
 table:has(tr[data-gsl-grow]), table:has(tr[data-gsl-gap]) { overflow-anchor: none !important; }
 [data-gsl-visual], [data-gsl-visual] * { pointer-events: none !important; }
 [data-gsl-visual] [data-gsl-control] { visibility: hidden !important; }
+/* @implements s-drmg3l@6650823 */
+/* @tested-by #t-atcno8 */
+[data-gsl-visual][data-gsl-rollup] [data-gsl-control] { visibility: visible !important; }

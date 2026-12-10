@@ -35,3 +35,4 @@
   Decision: USER: "Delay the action until the fade finishes"
   Follow-up: USER: "No, still happening. I see a blank box, not a fading item. This is what I see for the full 2 seconds (I have it set to 2000ms): [Image #1]"
   Follow-up: USER: "Changing the opacity on the item's <tr> element does properly fade all of the item elements, including the icons. So your original approach of deferring the delete and changing the opacity of the row should work."
+  Follow-up: USER: "We're back to the prior problem: The first row changes with components shifting right (wrong). The second and 3rd rows disappear immediately (wrong). The first row fades (correct). If fading isn't working, how about doing a rollup? The item shrinks and the list below it moves up as it shrinks."
