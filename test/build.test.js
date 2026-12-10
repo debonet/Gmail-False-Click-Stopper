@@ -45,8 +45,10 @@ function faMake(...vsArg) {
   // @proves s-oijeub@6d6aba7
   // @proves s-9wqun6@d404a80
   // @proves s-e26z9j@bf079c0
+  // @proves s-4kdf1s@3494ec5
   aAssert.match(aManifest.version, /^\d+\.\d+\.\d+$/);
   aAssert.equal(aManifest.name, 'Gmail False Click Stopper');
+  aAssert.equal(aManifest.content_scripts[0].run_at, 'document_start');
   const aCommandResult = faMake('package');
   aAssert.equal(aCommandResult.status, 0, aCommandResult.stderr);
 
@@ -55,6 +57,7 @@ function faMake(...vsArg) {
   const aReleaseManifest = JSON.parse(fsReadFile(fsJoin(sReleasePath, 'manifest.json'), 'utf8'));
   aAssert.equal(aReleaseManifest.version, aManifest.version);
   aAssert.equal(aReleaseManifest.name, aManifest.name);
+  aAssert.equal(aReleaseManifest.content_scripts[0].run_at, 'document_start');
   aAssert.equal(aReleaseManifest.options_page, 'options.html');
   aAssert.deepEqual(aReleaseManifest.permissions, ['storage']);
   const aArchiveContents = faSpawnSync('unzip', ['-Z1', fsJoin(sProjectRoot, 'dist', sArchiveName)], { encoding: 'utf8' });

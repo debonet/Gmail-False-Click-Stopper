@@ -8,7 +8,7 @@
 +@implements s-fhtgxz@22c174e
 +@implements s-3bgcsn@44e962a
 +@tested-by #t-8wo4oj
-   "version": "1.1.10",
+   "version": "1.1.11",
 @@ -6,1 +11,3 @@
 +@implements s-oijeub@6d6aba7
 +@tested-by #t-8wo4oj
@@ -17,3 +17,7 @@
 +@implements s-gd12x1@9df1f67
 +@tested-by #t-8wo4oj
    "options_page": "options.html",
+@@ -22,1 +31,3 @@
++@implements s-4kdf1s@3494ec5
++@tested-by #t-8wo4oj
+       "run_at": "document_start"

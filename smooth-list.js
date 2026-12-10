@@ -1,4 +1,4 @@
-/* Gmail False Click Stopper 1.1.10 — actual in-flow row expansion, no row translations. */
+/* Gmail False Click Stopper 1.1.11 — actual in-flow row expansion, no row translations. */
 (() => {
   'use strict';
   // @implements s-x6ew1e@bcc1514
@@ -278,7 +278,7 @@
     aGapState.row.remove();
     aGapState.wrap.remove();
   }
-  // @implements s-4kdf1s@6138aee
+  // @implements s-4kdf1s@3494ec5
   // @implements s-drmg3l@891ea41
   // @tested-by #t-atcno8
   function fStartRemovalRollup(eRow,eAction) {
@@ -350,7 +350,7 @@
         fsPixel(aCellState.borderBottomWidth*rRemaining),'important');
     }
   }
-  // @implements s-4kdf1s@6138aee
+  // @implements s-4kdf1s@3494ec5
   // @tested-by #t-atcno8
   function fHandleRemovalAction(aEvent) {
     const eTarget=aEvent.target?.nodeType===1?aEvent.target:null;
@@ -624,7 +624,7 @@
     return vMatchedEntry.filter(aEntry=>!setStationaryEntry.has(aEntry));
   }
   // @implements s-iu8kcc@668cb8b
-  // @implements s-4kdf1s@6138aee
+  // @implements s-4kdf1s@3494ec5
   // @implements s-drmg3l@891ea41
   // @implements s-h7wjt5@fc7f5fd
   // @tested-by #t-2bzkx1
@@ -831,17 +831,24 @@
     }
     return false;
   }
-  // @implements s-4kdf1s@6138aee
+  // @implements s-4kdf1s@3494ec5
   // @tested-by #t-atcno8
-  document.addEventListener('click',fHandleRemovalAction,true);
-  fSafeUpdate();
-  new MutationObserver(vMutationRecord=>{
-    if(vMutationRecord.some(fbMutationRelevant))fSafeUpdate();
-  }).observe(document.body,{
-    subtree:true,childList:true,attributes:true,attributeOldValue:true,
-    attributeFilter:['class','style','hidden','aria-hidden',
-      ...vsThreadIdAttribute],
-  });
+  window.addEventListener('click',fHandleRemovalAction,true);
+  let bBodyObserverInstalled=false;
+  const fObserveBody=()=>{
+    if(bBodyObserverInstalled||!document.body)return;
+    bBodyObserverInstalled=true;
+    fSafeUpdate();
+    new MutationObserver(vMutationRecord=>{
+      if(vMutationRecord.some(fbMutationRelevant))fSafeUpdate();
+    }).observe(document.body,{
+      subtree:true,childList:true,attributes:true,attributeOldValue:true,
+      attributeFilter:['class','style','hidden','aria-hidden',
+        ...vsThreadIdAttribute],
+    });
+  };
+  if(document.body)fObserveBody();
+  else document.addEventListener('DOMContentLoaded',fObserveBody,{once:true});
   addEventListener('hashchange',()=>{fReset();fSafeUpdate();});
   addEventListener('resize',()=>{
     fReset(true);
