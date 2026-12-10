@@ -30,8 +30,8 @@ Statement ids: complete
 
 * {#s-muddzb <m-htao1h@1e15d91} After the removal fade completes, the list may close the resulting gap immediately without an additional movement animation.
 
-* {#s-4kdf1s <m-7jse29@46cbeda} When a user activates an archive or delete control on an individual message row, Gmail does not apply the action until the configured removal-fade duration has elapsed.
+* {#s-4kdf1s <m-7jse29@120e3dc} When a user activates an archive or delete control on an individual message row, Gmail does not apply the action until the configured removal-fade duration has elapsed.
 
-* {#s-drmg3l <m-7jse29@46cbeda} During a user-triggered row removal, the message row progressively shrinks in its original table layout over the configured removal-fade duration, and following rows move upward with it while keeping their table columns aligned.
+* {#s-drmg3l <m-7jse29@120e3dc} During a user-triggered row removal, the original message row and its contents progressively shrink in place over the configured removal-fade duration, following rows move upward with it while keeping their table columns aligned, and the extension does not add a duplicate visual row.
 
-* {#s-h7wjt5 <m-7jse29@46cbeda} Once the row is fully collapsed, the extension activates the requested Gmail action and restores the row's original layout if Gmail does not remove it.
+* {#s-h7wjt5 <m-7jse29@120e3dc} Once the row is fully collapsed, the extension activates the requested Gmail action and restores the row's original layout if Gmail does not remove it.

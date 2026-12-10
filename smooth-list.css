@@ -38,8 +38,28 @@ tr[data-gsl-grow] > * > * { display: none !important; }
 tr[data-gsl-grow] * { pointer-events: none !important; }
 /* Do not allow the browser's scroll anchoring to offset the real expansion. */
 table:has(tr[data-gsl-grow]), table:has(tr[data-gsl-gap]) { overflow-anchor: none !important; }
+[data-gsl-rollup] {
+  height: var(--gsl-height) !important;
+  min-height: 0 !important;
+  max-height: var(--gsl-height) !important;
+  box-sizing: border-box !important;
+  overflow: hidden !important;
+  pointer-events: none !important;
+  transition: none !important;
+  overflow-anchor: none !important;
+}
+[data-gsl-rollup] > * {
+  height: var(--gsl-height) !important;
+  min-height: 0 !important;
+  max-height: var(--gsl-height) !important;
+  overflow: hidden !important;
+}
+[data-gsl-rollup] > * > * {
+  max-height: var(--gsl-height) !important;
+  overflow: hidden !important;
+}
+[data-gsl-rollup] * { pointer-events: none !important; }
 [data-gsl-visual], [data-gsl-visual] * { pointer-events: none !important; }
 [data-gsl-visual] [data-gsl-control] { visibility: hidden !important; }
-/* @implements s-drmg3l@6650823 */
+/* @implements s-drmg3l@2377513 */
 /* @tested-by #t-atcno8 */
-[data-gsl-visual][data-gsl-rollup] [data-gsl-control] { visibility: visible !important; }

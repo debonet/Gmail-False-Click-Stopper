@@ -1,4 +1,4 @@
-/* Gmail False Click Stopper 1.1.8 — actual in-flow row expansion, no row translations. */
+/* Gmail False Click Stopper 1.1.9 — actual in-flow row expansion, no row translations. */
 (() => {
   'use strict';
   // @implements s-x6ew1e@bcc1514
@@ -191,7 +191,7 @@
     eWrap.inert = true;
     fApplyStyle(eWrap, {
       position:'fixed', margin:'0', padding:'0', overflow:'hidden',
-      pointerEvents:'none', zIndex:'2147483647', width:fsPixel(aPresentation.width),
+      pointerEvents:'none', zIndex:'10', width:fsPixel(aPresentation.width),
       height:'1px',
     });
     const eTable = document.createElement('table');
@@ -279,28 +279,42 @@
     aGapState.wrap.remove();
   }
   // @implements s-4kdf1s@6138aee
-  // @implements s-drmg3l@6650823
+  // @implements s-drmg3l@2377513
   // @tested-by #t-atcno8
   function fStartRemovalRollup(eRow,eAction) {
     if(aRemovalRollupByRow.has(eRow))return true;
-    const aPresentation=faPresentation(eRow,true);
-    if(aPresentation.height<=1||aPresentation.height>1000)return false;
+    const rHeight=faBounds(eRow).height;
+    if(rHeight<=1||rHeight>1000)return false;
     const aRollupState={
-      row:eRow,action:eAction,p:aPresentation,
-      wrap:feVisual(aPresentation),start:null,duration:msFade,
-      from:aPresentation.height,height:aPresentation.height,
+      row:eRow,action:eAction,start:null,duration:msFade,
+      from:rHeight,height:rHeight,
       pointerEventsValue:eRow.style.getPropertyValue('pointer-events'),
       pointerEventsPriority:eRow.style.getPropertyPriority('pointer-events'),
+      cells:[...eRow.cells].map(eCell=>{
+        const aCellStyle=getComputedStyle(eCell);
+        return {
+          cell:eCell,
+          paddingTop:Number.parseFloat(aCellStyle.paddingTop)||0,
+          paddingBottom:Number.parseFloat(aCellStyle.paddingBottom)||0,
+          borderTopWidth:Number.parseFloat(aCellStyle.borderTopWidth)||0,
+          borderBottomWidth:Number.parseFloat(aCellStyle.borderBottomWidth)||0,
+          inlineStyles:['padding-top','padding-bottom',
+            'border-top-width','border-bottom-width'].map(sProperty=>({
+              property:sProperty,
+              value:eCell.style.getPropertyValue(sProperty),
+              priority:eCell.style.getPropertyPriority(sProperty),
+            })),
+        };
+      }),
       actionDispatched:false,
     };
-    aRollupState.wrap.setAttribute(sRollupAttribute,'');
     fSetHeight(aRollupState,aRollupState.height);
-    eRow.setAttribute(sGrowAttribute,'');
+    eRow.setAttribute(sRollupAttribute,'');
     aRemovalRollupByRow.set(eRow,aRollupState);
     setRemovalRollup.add(aRollupState);
-    fPosition(aRollupState.wrap,eRow);
     if(Math.abs(faBounds(eRow).height-aRollupState.height)>2) {
-      fFinishGrow(aRollupState);
+      eRow.removeAttribute(sRollupAttribute);
+      eRow.style.removeProperty('--gsl-height');
       aRemovalRollupByRow.delete(eRow);
       setRemovalRollup.delete(aRollupState);
       return false;
@@ -313,14 +327,35 @@
     setRemovalRollup.delete(aRollupState);
     aRemovalRollupByRow.delete(aRollupState.row);
     if(bRestore&&aRollupState.row.isConnected) {
-      aRollupState.row.removeAttribute(sGrowAttribute);
+      aRollupState.row.removeAttribute(sRollupAttribute);
       aRollupState.row.style.removeProperty('--gsl-height');
       if(aRollupState.pointerEventsValue) {
         aRollupState.row.style.setProperty('pointer-events',
           aRollupState.pointerEventsValue,aRollupState.pointerEventsPriority);
       } else aRollupState.row.style.removeProperty('pointer-events');
+      for(const aCellState of aRollupState.cells) {
+        for(const aStyleState of aCellState.inlineStyles) {
+          if(aStyleState.value) {
+            aCellState.cell.style.setProperty(aStyleState.property,
+              aStyleState.value,aStyleState.priority);
+          } else aCellState.cell.style.removeProperty(aStyleState.property);
+        }
+      }
     }
-    aRollupState.wrap.remove();
+  }
+  function fSetRollupHeight(aRollupState,rProgress) {
+    const rRemaining=Math.max(0,1-rProgress);
+    fSetHeight(aRollupState,aRollupState.from*rRemaining);
+    for(const aCellState of aRollupState.cells) {
+      aCellState.cell.style.setProperty('padding-top',
+        fsPixel(aCellState.paddingTop*rRemaining),'important');
+      aCellState.cell.style.setProperty('padding-bottom',
+        fsPixel(aCellState.paddingBottom*rRemaining),'important');
+      aCellState.cell.style.setProperty('border-top-width',
+        fsPixel(aCellState.borderTopWidth*rRemaining),'important');
+      aCellState.cell.style.setProperty('border-bottom-width',
+        fsPixel(aCellState.borderBottomWidth*rRemaining),'important');
+    }
   }
   // @implements s-4kdf1s@6138aee
   // @tested-by #t-atcno8
@@ -448,7 +483,7 @@
   }
   // @implements s-iu8kcc@668cb8b
   // @implements s-518aou@d207dff
-  // @implements s-drmg3l@6650823
+  // @implements s-drmg3l@2377513
   // @implements s-h7wjt5@fc7f5fd
   // @tested-by #t-q2zp3d
   // @tested-by #t-atcno8
@@ -501,8 +536,7 @@
       if(aRollupState.start===null)aRollupState.start=rNow;
       const rProgress=Math.min(1,
         (rNow-aRollupState.start)/Math.max(1,aRollupState.duration));
-      fSetHeight(aRollupState,aRollupState.from*(1-rProgress));
-      fPosition(aRollupState.wrap,aRollupState.row);
+      fSetRollupHeight(aRollupState,rProgress);
       if(rProgress>=1&&!aRollupState.actionDispatched) {
         aRollupState.actionDispatched=true;
         aRollupState.actionTime=rNow;
@@ -591,7 +625,7 @@
   }
   // @implements s-iu8kcc@668cb8b
   // @implements s-4kdf1s@6138aee
-  // @implements s-drmg3l@6650823
+  // @implements s-drmg3l@2377513
   // @implements s-h7wjt5@fc7f5fd
   // @tested-by #t-2bzkx1
   // @tested-by #t-atcno8

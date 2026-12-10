@@ -274,7 +274,7 @@ fAfter(async () => {
 
 /* {#t-atcno8} */ test('row removal rolls up in place before acting without removing following rows', async () => {
   // @proves s-4kdf1s@6138aee
-  // @proves s-drmg3l@6650823
+  // @proves s-drmg3l@2377513
   // @proves s-h7wjt5@fc7f5fd
   await fpxEvaluate(`chrome.storage.local.set({msGrow:100,msFade:600})`);
   await fpxEvaluate(`document.querySelector('#list').insertAdjacentHTML('beforeend', '<tr class="zA" data-legacy-thread-id="rollup-delete" style="height:60px"><td style="width:260px">Rollup delete</td><td style="width:120px">Later column</td><td><button aria-label="Delete">Delete</button></td></tr><tr class="zA" data-legacy-thread-id="rollup-following-two"><td>Following two</td><td>Column two</td><td>More two</td></tr><tr class="zA" data-legacy-thread-id="rollup-following-three"><td>Following three</td><td>Column three</td><td>More three</td></tr>')`);
@@ -285,12 +285,14 @@ fAfter(async () => {
   await fpaCdpCommand('Input.dispatchMouseEvent',{type:'mousePressed',x:aBefore.x,y:aBefore.y,button:'left',clickCount:1});
   await fpaCdpCommand('Input.dispatchMouseEvent',{type:'mouseReleased',x:aBefore.x,y:aBefore.y,button:'left',clickCount:1});
   await fpDelay(100);
-  const aDuring = await fpxEvaluate(`(() => { const eRow=document.querySelector('[data-legacy-thread-id="rollup-delete"]'); const aRect=eRow?.getBoundingClientRect(); const eVisual=[...document.querySelectorAll('[data-gsl-visual]')].find(eCandidate=>eCandidate.textContent.includes('Rollup delete')); const eControl=eVisual?.querySelector('[data-gsl-control]'); return {calls:window.rollupActionCalls,row:!!eRow,height:aRect?.height,left:aRect?.left,visual:!!eVisual,visualText:eVisual?.textContent,controlVisibility:eControl&&getComputedStyle(eControl).visibility,second:!!document.querySelector('[data-legacy-thread-id="rollup-following-two"]'),third:!!document.querySelector('[data-legacy-thread-id="rollup-following-three"]'),secondTop:document.querySelector('[data-legacy-thread-id="rollup-following-two"]')?.getBoundingClientRect().top,thirdTop:document.querySelector('[data-legacy-thread-id="rollup-following-three"]')?.getBoundingClientRect().top,cells:[...eVisual.querySelector('tr').cells].map(eCell=>{const aCellRect=eCell.getBoundingClientRect();return {left:aCellRect.left,width:aCellRect.width}})}; })()`);
+  const aDuring = await fpxEvaluate(`(() => { const eRow=document.querySelector('[data-legacy-thread-id="rollup-delete"]'); const aRect=eRow?.getBoundingClientRect(); const eVisual=[...document.querySelectorAll('[data-gsl-visual]')].find(eCandidate=>eCandidate.textContent.includes('Rollup delete')); const eButton=eRow?.querySelector('button'); return {calls:window.rollupActionCalls,row:!!eRow,height:aRect?.height,left:aRect?.left,rowText:eRow?.textContent,button:!!eButton,buttonVisibility:eButton&&getComputedStyle(eButton).visibility,visual:!!eVisual,second:!!document.querySelector('[data-legacy-thread-id="rollup-following-two"]'),third:!!document.querySelector('[data-legacy-thread-id="rollup-following-three"]'),secondTop:document.querySelector('[data-legacy-thread-id="rollup-following-two"]')?.getBoundingClientRect().top,thirdTop:document.querySelector('[data-legacy-thread-id="rollup-following-three"]')?.getBoundingClientRect().top,cells:[...eRow.cells].map(eCell=>{const aCellRect=eCell.getBoundingClientRect();return {left:aCellRect.left,width:aCellRect.width}})}; })()`);
   aAssert.equal(aDuring.calls,0);
   aAssert.equal(aDuring.row,true);
   aAssert.ok(aDuring.height>0&&aDuring.height<aBefore.height, `row height was ${aDuring.height}, initial height was ${aBefore.height}`);
-  aAssert.ok(aDuring.visual&&aDuring.visualText.includes('Rollup delete'));
-  aAssert.equal(aDuring.controlVisibility,'visible');
+  aAssert.ok(aDuring.rowText.includes('Rollup delete'));
+  aAssert.equal(aDuring.button,true);
+  aAssert.equal(aDuring.buttonVisibility,'visible');
+  aAssert.equal(aDuring.visual,false,'rollup must not create a duplicate visual row');
   aAssert.equal(aDuring.left,aBefore.bounds.left);
   aAssert.ok(Math.abs((aBefore.secondTop-aDuring.secondTop)-(aBefore.height-aDuring.height))<=2,'the following row should move up by the height removed from the target row');
   aAssert.ok(Math.abs((aBefore.thirdTop-aDuring.thirdTop)-(aBefore.height-aDuring.height))<=2,'the third row should move up with the second row');
