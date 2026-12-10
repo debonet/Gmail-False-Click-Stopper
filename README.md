@@ -1,11 +1,11 @@
-# Gmail-False-Click-Stopper-1.1.16
+# Gmail-False-Click-Stopper-1.1.17
 
-A Chrome Manifest V3 extension that prevents accidental clicks when Gmail changes the message list underneath you. Subtle animations block clicks on newly arriving rows until their reveal finishes. It makes no network requests and stores only animation preferences locally.
+A Chrome Manifest V3 extension that prevents accidental clicks when Gmail changes the message list underneath you. Subtle animations block clicks on newly arriving rows until their reveal finishes. It makes no network requests and stores only extension preferences locally.
 
 ## Update or install
 
 1. For an update, remove the old Gmail False Click Stopper card from `chrome://extensions` and delete its previously extracted version folder.
-2. Extract this ZIP. The enclosing folder is `Gmail-False-Click-Stopper-1.1.16`.
+2. Extract this ZIP. The enclosing folder is `Gmail-False-Click-Stopper-1.1.17`.
 3. Open `chrome://extensions`, enable Developer mode, choose Load unpacked, and select the new version folder containing `manifest.json`.
 4. Refresh Gmail.
 5. To adjust the animation timings, open the extension's Details page in `chrome://extensions`, then select Extension options.
@@ -22,3 +22,7 @@ A Chrome Manifest V3 extension that prevents accidental clicks when Gmail change
 ## Settings
 
 Use the two controls on the Extension options page to set the incoming-row reveal and removal-rollup durations. Each accepts 100–2000 ms in 50 ms steps; defaults are 700 ms and 250 ms. Changes apply to new animations immediately, including in open Gmail tabs. Use Restore defaults to return both values to their initial settings.
+
+## Visual diagnostics
+
+In Extension options, enable **Show visual diagnostics in Gmail** and save. Cyan marks the original row during rollup, magenta marks a temporary removal copy, and amber marks a growing row. The panel records recent events using temporary row numbers. After reproducing the issue, share a crop of the panel or copy the `[GFS]` lines from Chrome DevTools Console. The trace contains no message text or Gmail identifiers.

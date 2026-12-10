@@ -49,3 +49,33 @@ table:has(tr[data-gsl-rollup]) { overflow-anchor: none !important; }
 [data-gsl-visual] [data-gsl-control] { visibility: hidden !important; }
 /* @implements s-drmg3l@6d76175 */
 /* @tested-by #t-atcno8 */
+
+html[data-gsl-debug] [data-gsl-rollup] {
+  outline: 3px solid #00ddff !important;
+  outline-offset: -3px !important;
+}
+html[data-gsl-debug] [data-gsl-visual][data-gsl-debug-kind="removal"] {
+  outline: 3px solid #ff3db5 !important;
+  outline-offset: -3px !important;
+}
+html[data-gsl-debug] [data-gsl-visual][data-gsl-debug-kind="reveal"] {
+  outline: 3px solid #ffc000 !important;
+  outline-offset: -3px !important;
+}
+[data-gsl-debug-panel] {
+  position: fixed !important;
+  right: 12px !important;
+  bottom: 12px !important;
+  z-index: 2147483647 !important;
+  max-width: calc(100vw - 24px) !important;
+  box-sizing: border-box !important;
+  padding: 10px 12px !important;
+  border: 2px solid #00ddff !important;
+  border-radius: 6px !important;
+  background: #15191f !important;
+  color: #fff !important;
+  font: 12px/1.4 monospace !important;
+  white-space: pre-wrap !important;
+  overflow-wrap: anywhere !important;
+  pointer-events: none !important;
+}

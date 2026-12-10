@@ -1,9 +1,11 @@
 (() => {
   'use strict';
 
-  const aDefaults = Object.freeze({ msGrow: 700, msFade: 250 });
+  const aDefaults = Object.freeze({ msGrow: 700, msFade: 250, bDebug: false });
   const nMinimum = 100, nMaximum = 2000, nStep = 50;
 
+  // @implements s-84cpu4@81b72c9
+  // @tested-by #t-6a0sem
   function faNormalize(aValue = {}) {
     const fNormalizeValue = (sKey) => {
       const nValue = aValue[sKey];
@@ -14,7 +16,11 @@
         ? nValue
         : aDefaults[sKey];
     };
-    return { msGrow: fNormalizeValue('msGrow'), msFade: fNormalizeValue('msFade') };
+    return {
+      msGrow: fNormalizeValue('msGrow'),
+      msFade: fNormalizeValue('msFade'),
+      bDebug: aValue.bDebug === true,
+    };
   }
 
   // @implements s-6uy4go@111b26f

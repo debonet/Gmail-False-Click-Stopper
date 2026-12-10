@@ -29,14 +29,14 @@ function faLoadSettings(aStored = {}) {
   // @proves s-xbvef8@ab9ca60
   // @proves s-yxa6d4@9e15a0a
   const aSettings = faLoadSettings().api;
-  aAssert.deepEqual({ ...aSettings.aDefaults }, { msGrow: 700, msFade: 250 });
+  aAssert.deepEqual({ ...aSettings.aDefaults }, { msGrow: 700, msFade: 250, bDebug: false });
   aAssert.deepEqual(
     { ...aSettings.faNormalize({ msGrow: 1000, msFade: 1500 }) },
-    { msGrow: 1000, msFade: 1500 },
+    { msGrow: 1000, msFade: 1500, bDebug: false },
   );
   aAssert.deepEqual(
     { ...aSettings.faNormalize({ msGrow: 99, msFade: 2050 }) },
-    { msGrow: 700, msFade: 250 },
+    { msGrow: 700, msFade: 250, bDebug: false },
   );
 });
 
@@ -45,27 +45,29 @@ function faLoadSettings(aStored = {}) {
   const aSettings = faLoadSettings({ msGrow: 950, msFade: 500 });
   aAssert.deepEqual(
     { ...(await aSettings.api.fpaLoad()) },
-    { msGrow: 950, msFade: 500 },
+    { msGrow: 950, msFade: 500, bDebug: false },
   );
   await aSettings.api.fpaSave({ msGrow: 1200, msFade: 350 });
-  aAssert.deepEqual(aSettings.memory, { msGrow: 1200, msFade: 350 });
+  aAssert.deepEqual(aSettings.memory, { msGrow: 1200, msFade: 350, bDebug: false });
 });
 
-/* {#t-6a0sem} */ test('options page saves durations and restores both defaults', async () => {
+/* {#t-6a0sem} */ test('options page saves durations and visual diagnostics and restores defaults', async () => {
   // @proves s-ovygte@1ef819b
   // @proves s-xbvef8@ab9ca60
   // @proves s-yxa6d4@9e15a0a
   // @proves s-b2k8g9@6307e2b
   // @proves s-6uy4go@111b26f
+  // @proves s-84cpu4@81b72c9
   const sOptionsMarkup = fsReadFile(fsResolve(sProjectRoot, 'options.html'), 'utf8');
   aAssert.match(sOptionsMarkup, /id="ms-grow"[^>]+min="100"[^>]+max="2000"[^>]+step="50"/);
   aAssert.match(sOptionsMarkup, /id="ms-fade"[^>]+min="100"[^>]+max="2000"[^>]+step="50"/);
+  aAssert.match(sOptionsMarkup, /id="visual-debug"[^>]+type="checkbox"/);
   const aSettings = faLoadSettings();
   const aElements = new Map();
-  for (const sId of ['settings-form','ms-grow','ms-fade','restore-defaults','settings-status']) {
+  for (const sId of ['settings-form','ms-grow','ms-fade','visual-debug','restore-defaults','settings-status']) {
     const aListeners = new Map();
     aElements.set(sId, {
-      value: '', textContent: '',
+      value: '', textContent: '', checked: false,
       addEventListener: (sType, fListener) => aListeners.set(sType, fListener),
       dispatch: (sType, aEvent = {}) => aListeners.get(sType)?.(aEvent),
       reportValidity: () => true,
@@ -91,20 +93,24 @@ function faLoadSettings(aStored = {}) {
   await new Promise(fResolve => setImmediate(fResolve));
   aAssert.equal(aElements.get('ms-grow').value, '700');
   aAssert.equal(aElements.get('ms-fade').value, '250');
+  aAssert.equal(aElements.get('visual-debug').checked, false);
 
   aElements.get('ms-grow').value = '1050';
   aElements.get('ms-fade').value = '600';
+  aElements.get('visual-debug').checked = true;
   let bPrevented = false;
   aElements.get('settings-form').dispatch('submit', {
     preventDefault: () => { bPrevented = true; },
   });
   await new Promise(fResolve => setImmediate(fResolve));
   aAssert.equal(bPrevented, true);
-  aAssert.deepEqual(aSettings.memory, { msGrow: 1050, msFade: 600 });
+  aAssert.deepEqual(aSettings.memory, { msGrow: 1050, msFade: 600, bDebug: true });
+  aAssert.equal((await aSettings.api.fpaLoad()).bDebug, true);
 
   aElements.get('restore-defaults').dispatch('click', {
     preventDefault() {},
   });
   await new Promise(fResolve => setImmediate(fResolve));
-  aAssert.deepEqual(aSettings.memory, { msGrow: 700, msFade: 250 });
+  aAssert.deepEqual(aSettings.memory, { msGrow: 700, msFade: 250, bDebug: false });
+  aAssert.equal(aElements.get('visual-debug').checked, false);
 });

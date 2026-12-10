@@ -1,4 +1,4 @@
-/* Gmail False Click Stopper 1.1.16 — actual in-flow row expansion, no row translations. */
+/* Gmail False Click Stopper 1.1.17 */
 (() => {
   'use strict';
   // @implements s-x6ew1e@bcc1514
@@ -36,6 +36,11 @@
   let vPreviousMessageEntry = [];
   let sRoute = location.pathname + location.hash, idAnimationFrame = 0;
   let bInitialized = false;
+  let bDebug = false, eDebugPanel, nDebugSequence = 0, nDebugRow = 0;
+  let eDebugPressedRow, msDebugPress = 0;
+  const aDebugRowNumber = new WeakMap(), vsDebugLine = [];
+  const sActionSelector = 'button,[role="button"],li[data-tooltip]';
+  const sDebugPanelAttribute = 'data-gsl-debug-panel';
   const aSettingsApi = globalThis.GmailFalseClickSettings;
   if (aSettingsApi && globalThis.chrome?.storage?.onChanged) {
     const nInitialRevision = nSettingsRevision;
@@ -43,6 +48,7 @@
       if (nInitialRevision === nSettingsRevision) {
         msGrow = aSettings.msGrow;
         msFade = aSettings.msFade;
+        fSetDebug(aSettings.bDebug);
       }
     }).catch(() => {});
     chrome.storage.onChanged.addListener((aChanges, sArea) => {
@@ -51,16 +57,77 @@
       const aSettings = aSettingsApi.faNormalize({
         msGrow: aChanges.msGrow?.newValue ?? msGrow,
         msFade: aChanges.msFade?.newValue ?? msFade,
+        bDebug: aChanges.bDebug ? aChanges.bDebug.newValue : bDebug,
       });
       msGrow = aSettings.msGrow;
       msFade = aSettings.msFade;
+      fSetDebug(aSettings.bDebug);
     });
+  }
+  // @implements s-uo4xxi@4b4077a
+  // @tested-by #t-81uy3s
+  function fDebug(sMessage, eRow) {
+    if (!bDebug || !document.body) return;
+    if (!eDebugPanel?.isConnected) {
+      eDebugPanel = document.createElement('div');
+      eDebugPanel.setAttribute(sDebugPanelAttribute, '');
+      eDebugPanel.setAttribute('aria-hidden', 'true');
+      document.body.append(eDebugPanel);
+    }
+    if (eRow && !aDebugRowNumber.has(eRow)) {
+      aDebugRowNumber.set(eRow, ++nDebugRow);
+    }
+    const sRow = eRow ? `R${aDebugRowNumber.get(eRow)} ` : '';
+    const sLine = `#${++nDebugSequence} ${Math.round(performance.now())}ms ${sRow}${sMessage}`;
+    vsDebugLine.push(sLine);
+    if (vsDebugLine.length > 12) vsDebugLine.shift();
+    eDebugPanel.textContent = ['GFS 1.1.17 · Gmail diagnostics',
+      'Cyan: live rollup · Magenta: removal copy · Amber: reveal',
+      ...vsDebugLine].join('\n');
+    console.info('[GFS]', sLine);
+  }
+  // @implements s-rvgmdq@38df55c
+  // @tested-by #t-81uy3s
+  function fSetDebug(bEnabled) {
+    if (bEnabled === bDebug) return;
+    bDebug = bEnabled;
+    document.documentElement?.toggleAttribute('data-gsl-debug', bDebug);
+    if (bDebug) {
+      fDebug('Visual diagnostics enabled');
+    } else {
+      eDebugPanel?.remove();
+      vsDebugLine.length = 0;
+      eDebugPressedRow = undefined;
+    }
+  }
+  function fsActionLabel(eAction) {
+    return ['aria-label', 'data-tooltip', 'title']
+      .map(sAttribute => eAction.getAttribute(sAttribute)).filter(Boolean).join(' ');
+  }
+  function fDebugInput(aEvent) {
+    if (!bDebug) return;
+    const eTarget = aEvent.target?.nodeType === 1 ? aEvent.target : null;
+    const eAction = eTarget?.closest(sActionSelector);
+    const eRow = eAction?.closest('tr') || eTarget?.closest(sRowSelector);
+    if (aEvent.type === 'pointerdown') {
+      eDebugPressedRow = eRow;
+      msDebugPress = performance.now();
+    }
+    if (!eRow || fbExtensionOwned(eRow)) {
+      if (eDebugPressedRow && performance.now() - msDebugPress < 2500) {
+        fDebug(`${aEvent.type}: target outside message row`, eDebugPressedRow);
+      }
+      return;
+    }
+    const sKnownAction = eAction && fsActionLabel(eAction).match(/\b(archive|delete|trash)\b/i);
+    const sTarget = sKnownAction ? sKnownAction[0].toLowerCase() : 'other row target';
+    fDebug(`${aEvent.type}: ${sTarget} (${aEvent.isTrusted ? 'browser' : 'synthetic'})`, eRow);
   }
   const fsPixel = rPixel => `${rPixel}px`;
   const fApplyStyle = (eElement, aStyle) => Object.assign(eElement.style, aStyle);
   const faBounds = eElement => eElement.getBoundingClientRect();
   const fbExtensionOwned = eNode => eNode?.nodeType === 1
-    && !!eNode.closest(`[${sGapAttribute}],[${sVisualAttribute}]`);
+    && !!eNode.closest(`[${sGapAttribute}],[${sVisualAttribute}],[${sDebugPanelAttribute}]`);
   const fbMessageRow = eNode => eNode?.nodeType === 1
     && eNode.matches(sRowSelector) && !fbExtensionOwned(eNode);
   const fbVisible = eRow => {
@@ -68,7 +135,7 @@
     return aBounds.width > 0 && aBounds.height > 0
       && getComputedStyle(eRow).visibility === 'visible';
   };
-  // @implements s-drmg3l@ac6c990
+  // @implements s-drmg3l@6d76175
   // @tested-by #t-a3ntqz
   function fbTrackedRemovalRow(eRow) {
     return fbVisible(eRow)||aRemovalRollupByRow.has(eRow);
@@ -189,9 +256,10 @@
       display:getComputedStyle(eRow).display,
     };
   }
-  function feVisual(aPresentation) {
+  function feVisual(aPresentation, sKind) {
     const eWrap = document.createElement('div');
     eWrap.setAttribute(sVisualAttribute,'');
+    eWrap.setAttribute('data-gsl-debug-kind', sKind);
     eWrap.setAttribute('aria-hidden','true');
     eWrap.inert = true;
     fApplyStyle(eWrap, {
@@ -257,11 +325,11 @@
     aGrowState.height = rHeight;
     aGrowState.row.style.setProperty('--gsl-height',fsPixel(rHeight));
   }
-  function fStartGrow(eRow,aPriorGrow) {
+  function fStartGrow(eRow,aPriorGrow,sReason = 'inserted') {
     const aPresentation = faPresentation(eRow,true);
     if(aPresentation.height<=1 || aPresentation.height>1000) return;
     const aGrowState = {
-      row:eRow, p:aPresentation, wrap:feVisual(aPresentation), start:null,
+      row:eRow, p:aPresentation, wrap:feVisual(aPresentation, 'reveal'), start:null,
       height:Math.min(aPriorGrow?.height??1,aPresentation.height),
       remaining:aPriorGrow?.remaining??msGrow,
     };
@@ -273,8 +341,10 @@
     fPosition(aGrowState.wrap,eRow);
     if(Math.abs(faBounds(eRow).height-aGrowState.height)>2) {
       // Unknown Gmail layout; never conceal a row we cannot safely collapse.
+      fDebug('reveal skipped: layout would not shrink', eRow);
       fFinishGrow(aGrowState); return;
     }
+    fDebug(`reveal: ${sReason}`, eRow);
     aGrowState.from=aGrowState.height;
     fSchedule();
   }
@@ -284,12 +354,15 @@
     aGapState.wrap.remove();
   }
   // @implements s-4kdf1s@3494ec5
-  // @implements s-drmg3l@ac6c990
+  // @implements s-drmg3l@6d76175
   // @tested-by #t-atcno8
   function fStartRemovalRollup(eRow,eAction) {
     if(aRemovalRollupByRow.has(eRow))return true;
     const rHeight=faBounds(eRow).height;
-    if(rHeight<=1||rHeight>1000)return false;
+    if(rHeight<=1||rHeight>1000) {
+      fDebug(`click passed: row height ${Math.round(rHeight)}px outside rollup range`, eRow);
+      return false;
+    }
     const aRollupState={
       row:eRow,action:eAction,start:null,duration:msFade,
       from:rHeight,height:rHeight,
@@ -301,7 +374,9 @@
     eRow.setAttribute(sRollupAttribute,'');
     aRemovalRollupByRow.set(eRow,aRollupState);
     setRemovalRollup.add(aRollupState);
-    if(Math.abs(faBounds(eRow).height-aRollupState.height)>2) {
+    const rActualHeight = faBounds(eRow).height;
+    if(Math.abs(rActualHeight-aRollupState.height)>2) {
+      fDebug(`click passed: layout changed from ${Math.round(rHeight)}px to ${Math.round(rActualHeight)}px`, eRow);
       eRow.removeAttribute(sRollupAttribute);
       if(aRollupState.oldHeightValue) {
         eRow.style.setProperty('--gsl-height',aRollupState.oldHeightValue,
@@ -334,31 +409,36 @@
   // @tested-by #t-lypioi
   function fHandleRemovalAction(aEvent) {
     const eTarget=aEvent.target?.nodeType===1?aEvent.target:null;
-    const eAction=eTarget?.closest('button,[role="button"],li[data-tooltip]');
+    const eAction=eTarget?.closest(sActionSelector);
     const eRow=eAction?.closest('tr')
       ||eTarget?.closest(sRowSelector);
     if(!eRow)return;
     if(eAction&&setReplayedAction.has(eAction)) {
       setReplayedAction.delete(eAction);
+      fDebug('replayed click passed to Gmail', eRow);
       return;
     }
     if(aRemovalRollupByRow.has(eRow)) {
+      fDebug('click blocked: rollup already active', eRow);
       aEvent.preventDefault();
       aEvent.stopImmediatePropagation();
       return;
     }
-    if(!eAction)return;
-    const sLabel=[
-      eAction.getAttribute('aria-label'),
-      eAction.getAttribute('data-tooltip'),
-      eAction.getAttribute('title'),
-    ].filter(Boolean).join(' ');
+    if(!eAction) {
+      fDebug('click passed: no action control', eRow);
+      return;
+    }
+    const sLabel=fsActionLabel(eAction);
     if(!/(^|\b)(archive|delete|trash)(\b|$)/i.test(sLabel)
         ||eAction.disabled
-        ||eAction.getAttribute('aria-disabled')==='true')return;
+        ||eAction.getAttribute('aria-disabled')==='true') {
+      fDebug('click passed: control is disabled or is not Archive/Delete', eRow);
+      return;
+    }
     if(!fStartRemovalRollup(eRow,eAction))return;
     aEvent.preventDefault();
     aEvent.stopImmediatePropagation();
+    fDebug(`click held: rollup over ${msFade}ms`, eRow);
   }
   // @implements s-iu8kcc@668cb8b
   // @implements s-518aou@d207dff
@@ -410,7 +490,7 @@
         : null,
     );
     const aGapState = {
-      row:eGapRow, cell:eGapCell, wrap:feVisual(aPresentation),
+      row:eGapRow, cell:eGapCell, wrap:feVisual(aPresentation, 'removal'),
       height:aPresentation.height, start:null, smooth:bSmooth,
       fadeDuration:msFade, growDuration:msGrow,
       anchorKey:eAnchor?.isConnected?fxIdentity(eAnchor):null,
@@ -419,6 +499,7 @@
     setGap.add(aGapState);
     fPosition(aGapState.wrap,eGapRow);
     aGapState.fixedLeft = aGapState.wrap.style.left;
+    fDebug(`removal copy: ${bSmooth ? 'moved from old position' : 'removed'}`, aEntry.row);
     fSchedule();
   }
   // @implements s-iu8kcc@668cb8b
@@ -447,7 +528,7 @@
     eGapRow.append(eGapCell);
     eParent.replaceChild(eGapRow,aEntry.row);
     const aGapState={
-      row:eGapRow,cell:eGapCell,wrap:feVisual(aPresentation),
+      row:eGapRow,cell:eGapCell,wrap:feVisual(aPresentation, 'removal'),
       height:aPresentation.height,start:null,smooth:false,
       fadeDuration:msFade,growDuration:msGrow,
       anchorKey:eAnchor?.isConnected?fxIdentity(eAnchor):null,
@@ -456,6 +537,7 @@
     setGap.add(aGapState);
     fPosition(aGapState.wrap,eGapRow);
     aGapState.fixedLeft=aGapState.wrap.style.left;
+    fDebug('removal copy: Gmail cleared the original row', aEntry.row);
     fSchedule();
   }
   function fSchedule() {
@@ -463,7 +545,7 @@
   }
   // @implements s-iu8kcc@668cb8b
   // @implements s-518aou@d207dff
-  // @implements s-drmg3l@ac6c990
+  // @implements s-drmg3l@6d76175
   // @implements s-h7wjt5@82c1233
   // @tested-by #t-q2zp3d
   // @tested-by #t-atcno8
@@ -510,6 +592,7 @@
     }
     for(const aRollupState of [...setRemovalRollup]) {
       if(!aRollupState.row.isConnected) {
+        fDebug(aRollupState.actionDispatched ? 'row detached after replay' : 'row detached before replay', aRollupState.row);
         fRemoveRemovalRollup(aRollupState,false);
         continue;
       }
@@ -517,7 +600,16 @@
       const rProgress=Math.min(1,
         (rNow-aRollupState.start)/Math.max(1,aRollupState.duration));
       fSetRollupHeight(aRollupState,rProgress);
+      if (bDebug && rProgress >= 0.5 && !aRollupState.bDebugSampled) {
+        aRollupState.bDebugSampled = true;
+        const rHeight = Math.round(faBounds(aRollupState.row).height);
+        fDebug(`rollup: requested ${Math.round(aRollupState.height)}px, actual ${rHeight}px`, aRollupState.row);
+      }
       if(rProgress>=1&&!aRollupState.actionDispatched) {
+        if (bDebug) {
+          const rHeight = Math.round(faBounds(aRollupState.row).height);
+          fDebug(`replay: row height ${rHeight}px, control ${aRollupState.action.isConnected ? 'connected' : 'detached'}`, aRollupState.row);
+        }
         aRollupState.actionDispatched=true;
         aRollupState.actionTime=rNow;
         setCompletedRollupRow.add(aRollupState.row);
@@ -533,6 +625,7 @@
       }
       if(aRollupState.actionDispatched
           &&rNow-aRollupState.actionTime>1500) {
+        fDebug('row still present after replay: restoring height', aRollupState.row);
         setCompletedRollupRow.delete(aRollupState.row);
         fRemoveRemovalRollup(aRollupState);
       }
@@ -609,7 +702,7 @@
   }
   // @implements s-iu8kcc@668cb8b
   // @implements s-4kdf1s@3494ec5
-  // @implements s-drmg3l@ac6c990
+  // @implements s-drmg3l@6d76175
   // @implements s-h7wjt5@82c1233
   // @tested-by #t-2bzkx1
   // @tested-by #t-atcno8
@@ -715,7 +808,7 @@
             /Math.max(1,aGrowState.p.height-aGrowState.from)),
         };
         fFinishGrow(aGrowState);
-        fStartGrow(aNextEntry.row,aPriorGrow);
+        fStartGrow(aNextEntry.row,aPriorGrow,'continued on replacement row');
       }
       fSnapshot(aNextEntry);
     }
@@ -727,10 +820,14 @@
       &&!setMovedOldEntry.has(aEntry);
     for(const aEntry of [...vRemovedEntry,...setMovedOldEntry]) {
       if(setCompletedRollupRow.has(aEntry.row)) {
+        fDebug('row left message list after replay', aEntry.row);
         const aRollupState=aRemovalRollupByRow.get(aEntry.row);
         if(aRollupState)fRemoveRemovalRollup(aRollupState,false);
         setCompletedRollupRow.delete(aEntry.row);
         continue;
+      }
+      if (aRemovalRollupByRow.has(aEntry.row)) {
+        fDebug('row left message list before replay', aEntry.row);
       }
       const aGrowState=aGrowingRow.get(aEntry.row);
       if(aGrowState)fFinishGrow(aGrowState);
@@ -747,10 +844,11 @@
           setMovedOldEntry.has(aEntry));
       }
     }
+    const setMovedEntry = new Set(vMovedEntry);
     for(const aEntry of [...vAddedEntry,...vMovedEntry]) {
       const aGrowState=aGrowingRow.get(aEntry.row);
       if(aGrowState)fFinishGrow(aGrowState);
-      fStartGrow(aEntry.row);
+      fStartGrow(aEntry.row, undefined, setMovedEntry.has(aEntry) ? 'moved to new position' : 'inserted');
       fSnapshot(aEntry);
     }
     vPreviousMessageEntry=vNextEntry;
@@ -815,6 +913,9 @@
     }
     return false;
   }
+  for (const sEvent of ['pointerdown', 'mousedown', 'pointerup', 'mouseup', 'click']) {
+    window.addEventListener(sEvent, fDebugInput, { capture: true, passive: true });
+  }
   // @implements s-4kdf1s@3494ec5
   // @tested-by #t-atcno8
   window.addEventListener('click',fHandleRemovalAction,true);
@@ -822,6 +923,7 @@
   const fObserveBody=()=>{
     if(bBodyObserverInstalled||!document.body)return;
     bBodyObserverInstalled=true;
+    if (bDebug && !eDebugPanel?.isConnected) fDebug('Visual diagnostics enabled');
     fSafeUpdate();
     new MutationObserver(vMutationRecord=>{
       if(vMutationRecord.some(fbMutationRelevant))fSafeUpdate();

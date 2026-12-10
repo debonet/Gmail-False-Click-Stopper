@@ -65,3 +65,8 @@ The mouse down events seem to be attached to its parents, not to the buttons dir
   Context: The elements are Gmail's Archive and Delete message-row controls. The user clarified that the action is handled by a delegated click listener on the `html` element. The supplied DOM dump shows these controls inside `.zA` message rows.
 
 * {#m-bav8k0} USER: "Always delete old versions, it makes the installation steps much faster"
+
+* {#m-m05ck8} USER: "Exactly the same behavior. The lingering icons issue is not related to the extension (it happens even with the extension uninstalled)
+
+  Try adding obvious debug information (e.g. color the things differently) so I can report what's going on"
+  Context: The deletion blanking and apparent duplicate roll-down persisted in 1.1.16. The user wants on-page diagnostics for reproducing those symptoms.

@@ -23,3 +23,9 @@ Statement ids: complete
 * {#s-iu8kcc <m-pnfkju@b90cfc7,m-7jse29@5c638c1} A removed message remains visible and fades for the configured removal-fade duration before disappearing, even if Gmail clears its contents, temporarily detaches the list section during a same-folder redraw, or replaces its containing table section.
 
 * {#s-518aou <m-eisvbo@f7479cf} When Gmail replaces a message table section during deletion, the fading row remains at its initial horizontal screen position.
+
+* {#s-84cpu4 <arch} The extension options page lets the user enable or disable visual diagnostics, which are off by default and saved locally.
+
+* {#s-rvgmdq <m-m05ck8@ba79bc1} When visual diagnostics are enabled, the message list distinguishes a native row rolling up, a temporary removal copy, and a growing row by color without changing layout or hit targets.
+
+* {#s-uo4xxi <m-m05ck8@ba79bc1} The on-page diagnostic trace identifies input events, removal decisions, and the start of list animations using local row numbers without displaying message content or Gmail identifiers.

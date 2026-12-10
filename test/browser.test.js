@@ -156,6 +156,64 @@ fBefore(async () => {
     eval(${JSON.stringify(sExtensionSource)})`);
 });
 
+/* {#t-81uy3s} */ test('visual diagnostics distinguish live rollup, removal copy and reveal', async () => {
+  // @proves s-rvgmdq@38df55c
+  // @proves s-uo4xxi@4b4077a
+  const aOriginalSettings = await fpxEvaluate(`chrome.storage.local.get(null)`);
+  await fpxEvaluate(`window.debugTestTable = document.querySelector('#list').innerHTML; chrome.storage.local.set({msGrow:2000,msFade:2000,bDebug:true})`);
+  try {
+    const aDebug = await fpxEvaluate(`(async () => {
+      const eList = document.querySelector('#list');
+      eList.insertAdjacentHTML('beforeend', '<tr class="zA" style="height:60px" data-legacy-thread-id="private-thread-id"><td>Private subject <button aria-label="Delete">Delete</button></td></tr>');
+      await Promise.resolve();
+      const eRollup = eList.lastElementChild;
+      const eStartingVisual = document.querySelector('[data-gsl-visual][data-gsl-debug-kind="reveal"]');
+      const sRevealColor = eStartingVisual && getComputedStyle(eStartingVisual).outlineColor;
+      await new Promise(fResolve => setTimeout(fResolve, 2100));
+      const eButton = eRollup.querySelector('button');
+      eButton.addEventListener('click', () => {
+        window.debugTestReplayHeight = Math.round(eRollup.getBoundingClientRect().height);
+        eRollup.remove();
+      }, {once: true});
+      eButton.dispatchEvent(new PointerEvent('pointerdown', {bubbles:true}));
+      eButton.click();
+      const eRemoved = eRollup.previousElementSibling;
+      eRemoved.remove();
+      await Promise.resolve();
+      const eCopy = document.querySelector('[data-gsl-visual][data-gsl-debug-kind="removal"]');
+      const ePanel = document.querySelector('[data-gsl-debug-panel]');
+      return {
+        colors: [sRevealColor,getComputedStyle(eRollup).outlineColor,eCopy && getComputedStyle(eCopy).outlineColor],
+        panelHitTest: ePanel && getComputedStyle(ePanel).pointerEvents,
+        rowHitTest: getComputedStyle(eRollup).pointerEvents,
+        trace: ePanel?.textContent,
+      };
+    })()`);
+    aAssert.deepEqual(aDebug.colors, ['rgb(255, 192, 0)', 'rgb(0, 221, 255)', 'rgb(255, 61, 181)']);
+    aAssert.equal(aDebug.panelHitTest, 'none');
+    aAssert.equal(aDebug.rowHitTest, 'auto');
+    aAssert.match(aDebug.trace, /R\d+ reveal: inserted/);
+    aAssert.match(aDebug.trace, /R\d+ pointerdown/);
+    aAssert.match(aDebug.trace, /R\d+ click/);
+    aAssert.match(aDebug.trace, /R\d+ click held/);
+    aAssert.match(aDebug.trace, /R\d+ removal copy: removed/);
+    aAssert.doesNotMatch(aDebug.trace, /private-thread-id|Private subject/);
+    await fpDelay(2150);
+    const { trace: sTrace, height: rReplayHeight } = await fpxEvaluate(`({
+      trace: document.querySelector('[data-gsl-debug-panel]').textContent,
+      height: window.debugTestReplayHeight,
+    })`);
+    aAssert.match(sTrace, /R\d+ rollup: requested \d+px, actual \d+px/);
+    aAssert.ok(rReplayHeight >= 0 && rReplayHeight < 60);
+    aAssert.ok(sTrace.includes(`replay: row height ${rReplayHeight}px, control connected`));
+    aAssert.match(sTrace, /R\d+ replayed click passed to Gmail/);
+  } finally {
+    await fpxEvaluate(`document.querySelector('[data-legacy-thread-id="private-thread-id"]')?.remove(); chrome.storage.local.set({msGrow:700,msFade:250,bDebug:false,...${JSON.stringify(aOriginalSettings)}}); location.hash='debug-test-done'; document.querySelector('#list').innerHTML=window.debugTestTable`);
+    await fpDelay(100);
+  }
+  aAssert.equal(await fpxEvaluate(`!!document.querySelector('[data-gsl-debug-panel]')`), false);
+});
+
 fAfter(async () => {
   if (aPage) aPage.close();
   if (aBrowser) {
@@ -165,7 +223,7 @@ fAfter(async () => {
         aBrowser.kill('SIGTERM');
       });
     }
-    fRemovePath(aBrowser.profile, { recursive: true, force: true });
+    fRemovePath(aBrowser.profile, { recursive: true, force: true, maxRetries: 3 });
   }
 });
 
@@ -175,8 +233,15 @@ fAfter(async () => {
   // @proves s-tnxx7b@a8a6668
   // @proves s-zr0q2m@fb1d35b
   await fpxEvaluate(`window.originalOldTop=document.querySelector('[data-legacy-thread-id="old"]').getBoundingClientRect().top`);
-  await fpxEvaluate(`document.querySelector('#list').insertAdjacentHTML('afterbegin', '<tr class="zA" data-legacy-thread-id="new"><td><a id="new-link" href="#new">New message</a><button aria-label="Archive">Archive</button></td></tr>');`);
-  const aInitialGeometry = await fpxEvaluate(`(() => { const eRow=document.querySelector('[data-gsl-grow]'); const eRowBelow=document.querySelector('[data-legacy-thread-id="old"]'); return {height:eRow.getBoundingClientRect().height, below:eRowBelow.getBoundingClientRect().top-eRow.getBoundingClientRect().bottom, displacement:eRowBelow.getBoundingClientRect().top-window.originalOldTop, insertionTop:eRow.getBoundingClientRect().top, marker:eRow?.getAttribute('data-legacy-thread-id')}; })()`);
+  const aInitialGeometry = await fpxEvaluate(`(async () => {
+    document.querySelector('#list').insertAdjacentHTML('afterbegin', '<tr class="zA" data-legacy-thread-id="new"><td><a id="new-link" href="#new">New message</a><button aria-label="Archive">Archive</button></td></tr>');
+    await Promise.resolve();
+    const eRow=document.querySelector('[data-gsl-grow]');
+    const eRowBelow=document.querySelector('[data-legacy-thread-id="old"]');
+    const aBounds=eRow.getBoundingClientRect();
+    const rBelowTop=eRowBelow.getBoundingClientRect().top;
+    return {height:aBounds.height, below:rBelowTop-aBounds.bottom, displacement:rBelowTop-window.originalOldTop, insertionTop:aBounds.top, marker:eRow.getAttribute('data-legacy-thread-id')};
+  })()`);
   aAssert.equal(aInitialGeometry.height, 1);
   aAssert.equal(aInitialGeometry.below, 0);
   aAssert.equal(aInitialGeometry.displacement, 1);
@@ -190,8 +255,11 @@ fAfter(async () => {
 
 /* {#t-8ujc79} */ test('a second arrival receives a one-pixel reveal while the first is growing', async () => {
   // @proves s-xtrmtj@77511d0
-  await fpxEvaluate(`document.querySelector('#list').insertAdjacentHTML('afterbegin', '<tr class="zA" data-legacy-thread-id="second"><td><a id="second-link" href="#second">Second</a><button aria-label="Archive">Archive</button></td></tr>');`);
-  const rHeight = await fpxEvaluate(`document.querySelector('[data-legacy-thread-id="second"]').getBoundingClientRect().height`);
+  const rHeight = await fpxEvaluate(`(async () => {
+    document.querySelector('#list').insertAdjacentHTML('afterbegin', '<tr class="zA" data-legacy-thread-id="second"><td><a id="second-link" href="#second">Second</a><button aria-label="Archive">Archive</button></td></tr>');
+    await Promise.resolve();
+    return document.querySelector('[data-legacy-thread-id="second"]').getBoundingClientRect().height;
+  })()`);
   aAssert.equal(rHeight, 1);
 });
 
@@ -343,7 +411,7 @@ fAfter(async () => {
 /* {#t-a3ntqz} */ test('content-script capture blocks Gmail delegated clicks across Chrome isolated worlds', async () => {
   // @proves s-4kdf1s@3494ec5
   // @proves s-lis5fp@9d15a44
-  // @proves s-drmg3l@ac6c990
+  // @proves s-drmg3l@6d76175
   const sFrameHtml = `<!doctype html><html><head><style>${sExtensionStyles}html,body{margin:0}table{width:500px;border-collapse:collapse}td{padding:0}.bqY{list-style:none;margin:0;padding:0}.bqX{display:block;height:40px;line-height:40px}</style></head><body><table><tbody id="list"><tr class="zA zE s00Hgd" data-legacy-thread-id="isolated-delete" style="height:60px"><td class="bq4 xY"><ul class="bqY"><li class="bqX bru" data-tooltip="Delete" jsaction="zM6fo">Delete</li></ul></td></tr><tr class="zA" data-legacy-thread-id="isolated-following"><td>Following row</td></tr></tbody></table></body></html>`;
   await fpxEvaluate(`(() => { const eFrame=document.createElement('iframe'); eFrame.id='isolated-world-test'; eFrame.style.cssText='position:fixed;inset:0;width:800px;height:600px;border:0;z-index:99999'; eFrame.srcdoc=${JSON.stringify(sFrameHtml)}; document.body.append(eFrame); })()`);
   await fpDelay(150);
@@ -382,7 +450,7 @@ fAfter(async () => {
 
 /* {#t-atcno8} */ test('row removal rolls up in place before acting without removing following rows', async () => {
   // @proves s-4kdf1s@3494ec5
-  // @proves s-drmg3l@ac6c990
+  // @proves s-drmg3l@6d76175
   // @proves s-h7wjt5@82c1233
   await fpxEvaluate(`chrome.storage.local.set({msGrow:100,msFade:600})`);
   await fpxEvaluate(`document.querySelector('#list').insertAdjacentHTML('beforeend', '<tr class="zA" data-legacy-thread-id="rollup-delete" style="height:60px"><td style="width:260px">Rollup delete</td><td style="width:120px">Later column</td><td><button aria-label="Delete">Delete</button></td></tr><tr class="zA" data-legacy-thread-id="rollup-following-two"><td>Following two</td><td>Column two</td><td>More two</td></tr><tr class="zA" data-legacy-thread-id="rollup-following-three"><td>Following three</td><td>Column three</td><td>More three</td></tr>')`);
