@@ -272,28 +272,27 @@ fAfter(async () => {
   aAssert.equal(bFadeFinished, true);
 });
 
-/* {#t-atcno8} */ test('row delete waits for a white mask to cover the unchanged table row', async () => {
+/* {#t-atcno8} */ test('row delete waits while the original table row fades by opacity', async () => {
   // @proves s-4kdf1s@6138aee
-  // @proves s-drmg3l@7d67212
-  // @proves s-h7wjt5@03af618
+  // @proves s-drmg3l@e015576
+  // @proves s-h7wjt5@9bf75fc
   await fpxEvaluate(`chrome.storage.local.set({msGrow:100,msFade:600})`);
-  await fpxEvaluate(`document.querySelector('#list').insertAdjacentHTML('beforeend', '<tr class="zA" data-legacy-thread-id="masked-delete"><td style="width:260px">Masked delete</td><td style="width:120px">Later column</td><td><button aria-label="Delete">Delete</button></td></tr>')`);
+  await fpxEvaluate(`document.querySelector('#list').insertAdjacentHTML('beforeend', '<tr class="zA" data-legacy-thread-id="deferred-delete"><td style="width:260px">Deferred delete</td><td style="width:120px">Later column</td><td><button aria-label="Delete">Delete</button></td></tr>')`);
   await fpDelay(200);
-  await fpxEvaluate(`(() => { const eRow=document.querySelector('[data-legacy-thread-id="masked-delete"]'); window.maskedActionCalls=0; eRow.querySelector('button').addEventListener('click',()=>{window.maskedActionCalls++;eRow.remove()}); })()`);
-  const aBefore = await fpxEvaluate(`(() => { const eRow=document.querySelector('[data-legacy-thread-id="masked-delete"]'); const aRect=eRow.getBoundingClientRect(); const aCells=[...eRow.cells].map(eCell=>{const aCellRect=eCell.getBoundingClientRect();return {left:aCellRect.left,width:aCellRect.width}}); const aButtonRect=eRow.querySelector('button').getBoundingClientRect(); return {x:aButtonRect.left+aButtonRect.width/2,y:aButtonRect.top+aButtonRect.height/2,rowLeft:aRect.left,cells:aCells}; })()`);
+  await fpxEvaluate(`(() => { const eRow=document.querySelector('[data-legacy-thread-id="deferred-delete"]'); window.deferredActionCalls=0; eRow.querySelector('button').addEventListener('click',()=>{window.deferredActionCalls++;eRow.remove()}); })()`);
+  const aBefore = await fpxEvaluate(`(() => { const eRow=document.querySelector('[data-legacy-thread-id="deferred-delete"]'); const aRect=eRow.getBoundingClientRect(); const aCells=[...eRow.cells].map(eCell=>{const aCellRect=eCell.getBoundingClientRect();return {left:aCellRect.left,width:aCellRect.width}}); const aButtonRect=eRow.querySelector('button').getBoundingClientRect(); return {x:aButtonRect.left+aButtonRect.width/2,y:aButtonRect.top+aButtonRect.height/2,bounds:{left:aRect.left,top:aRect.top,right:aRect.right,bottom:aRect.bottom},cells:aCells}; })()`);
   await fpaCdpCommand('Input.dispatchMouseEvent',{type:'mouseMoved',x:aBefore.x,y:aBefore.y});
   await fpaCdpCommand('Input.dispatchMouseEvent',{type:'mousePressed',x:aBefore.x,y:aBefore.y,button:'left',clickCount:1});
   await fpaCdpCommand('Input.dispatchMouseEvent',{type:'mouseReleased',x:aBefore.x,y:aBefore.y,button:'left',clickCount:1});
   await fpDelay(100);
-  const aDuring = await fpxEvaluate(`(() => { const eRow=document.querySelector('[data-legacy-thread-id="masked-delete"]'); const eMask=document.querySelector('[data-gsl-mask]'); const aCells=[...eRow.cells].map(eCell=>{const aRect=eCell.getBoundingClientRect();return {left:aRect.left,width:aRect.width}}); const aMaskRect=eMask?.getBoundingClientRect(); return {calls:window.maskedActionCalls,row:!!eRow,mask:!!eMask,opacity:Number(eMask&&getComputedStyle(eMask).opacity),background:getComputedStyle(eMask||document.body).backgroundColor,maskLeft:aMaskRect?.left,cells:aCells}; })()`);
+  const aDuring = await fpxEvaluate(`(() => { const eRow=document.querySelector('[data-legacy-thread-id="deferred-delete"]'); const aRect=eRow?.getBoundingClientRect(); return {calls:window.deferredActionCalls,row:!!eRow,opacity:Number(eRow&&getComputedStyle(eRow).opacity),pointerEvents:getComputedStyle(eRow).pointerEvents,bounds:aRect&&{left:aRect.left,top:aRect.top,right:aRect.right,bottom:aRect.bottom},cells:[...eRow.cells].map(eCell=>{const aCellRect=eCell.getBoundingClientRect();return {left:aCellRect.left,width:aCellRect.width}})}; })()`);
   aAssert.equal(aDuring.calls,0);
   aAssert.equal(aDuring.row,true);
-  aAssert.equal(aDuring.mask,true);
-  aAssert.ok(aDuring.opacity>0&&aDuring.opacity<1, `mask opacity was ${aDuring.opacity}`);
-  aAssert.equal(aDuring.background,'rgb(255, 255, 255)');
-  aAssert.equal(aDuring.maskLeft,aBefore.rowLeft);
+  aAssert.ok(aDuring.opacity>0&&aDuring.opacity<1, `row opacity was ${aDuring.opacity}`);
+  aAssert.equal(aDuring.pointerEvents,'none');
+  aAssert.deepEqual(aDuring.bounds,aBefore.bounds);
   aAssert.deepEqual(aDuring.cells,aBefore.cells);
   await fpDelay(650);
-  const aAfter = await fpxEvaluate(`({calls:window.maskedActionCalls,row:!!document.querySelector('[data-legacy-thread-id="masked-delete"]'),mask:!!document.querySelector('[data-gsl-mask]')})`);
-  aAssert.deepEqual(aAfter,{calls:1,row:false,mask:false});
+  const aAfter = await fpxEvaluate(`({calls:window.deferredActionCalls,row:!!document.querySelector('[data-legacy-thread-id="deferred-delete"]')})`);
+  aAssert.deepEqual(aAfter,{calls:1,row:false});
 });

@@ -33,3 +33,5 @@
   Follow-up: USER: "Nope. Exactly the same behavior"
   Follow-up: USER: "Let me propose an alternate approach: instead of mucking with the item, which is a complex part of a table, how about adding a white box as a mask above it, and hav the white box go from transparent to opaque -- effectively causing the item under it to appear as though it is fading. Once fully opaque, remove the item and the mask."
   Decision: USER: "Delay the action until the fade finishes"
+  Follow-up: USER: "No, still happening. I see a blank box, not a fading item. This is what I see for the full 2 seconds (I have it set to 2000ms): [Image #1]"
+  Follow-up: USER: "Changing the opacity on the item's <tr> element does properly fade all of the item elements, including the icons. So your original approach of deferring the delete and changing the opacity of the row should work."
