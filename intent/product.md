@@ -30,3 +30,4 @@
 
 * {#m-7jse29} USER: "Now the item just disappears leaving a blank slot, instead of fading. The slot then disappears after the delay allowing the list to move up."
   Follow-up: USER: "It still blanks-out instead of fading"
+  Follow-up: USER: "Nope. Exactly the same behavior"

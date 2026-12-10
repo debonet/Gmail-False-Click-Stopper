@@ -1,4 +1,4 @@
-/* Gmail False Click Stopper 1.1.4 — actual in-flow row expansion, no row translations. */
+/* Gmail False Click Stopper 1.1.5 — actual in-flow row expansion, no row translations. */
 (() => {
   'use strict';
   // @implements s-x6ew1e@bcc1514
@@ -391,9 +391,8 @@
         aGrowState.from+(aGrowState.p.height-aGrowState.from)*rProgress);
     }
     for(const aGapState of [...setGap]){
-      if(!aGapState.row.isConnected&&!fbReattachGap(aGapState)){
-        fRemoveGap(aGapState);continue;
-      }
+      // Gmail may detach the whole table section before the replacement rows arrive.
+      if(!aGapState.row.isConnected)fbReattachGap(aGapState);
       if(aGapState.start===null)aGapState.start=rNow;
       const rElapsed=rNow-aGapState.start;
       if(rElapsed>=aGapState.fadeDuration){
@@ -415,6 +414,7 @@
       fPosition(aGrowState.wrap,aGrowState.row);
     }
     for(const aGapState of setGap) {
+      if(!aGapState.row.isConnected)continue;
       fPosition(aGapState.wrap,aGapState.row);
       if(aGapState.preserveLeft) {
         aGapState.wrap.style.left=aGapState.fixedLeft;
