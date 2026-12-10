@@ -57,4 +57,8 @@ It is &lt;tr&gt;&lt;td&gt;&lt;ul&gt;&lt;li&gt;
 
 The mouse down events seem to be attached to its parents, not to the buttons directly."
   Follow-up: USER: "It is a click() hanldler on the html element"
+  Follow-up: USER: "No. Exact same behavior."
+  Follow-up: USER: "Ohh, and also, when the list is wide and I can see a lot of items, I see that we're getting the magic duplicating roll-down item too. Meaning, when I click delete, the item I click blanks, but another item, farther down the list gets duplicated and rolls-down (totally odd)."
+  Follow-up: USER: "Another thing that happens is the hover icons now sometimes stay: [Image #1]"
+  Follow-up: USER: "This is 1.1.14."
   Context: The elements are Gmail's Archive and Delete message-row controls. The user clarified that the action is handled by a delegated click listener on the `html` element.
