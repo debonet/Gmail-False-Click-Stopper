@@ -106,3 +106,8 @@ The mouse down events seem to be attached to its parents, not to the buttons dir
 
   Use it in good health."
   Context: The icons are Gmail’s individual message actions, such as Archive and Delete. The text belongs in the public README for Gmail False Click Stopper.
+
+* {#m-bewkiw} USER: "We should include the current release and the splash image.
+
+  The readme should have a direct link to the current .zip file"
+  Context: The user is referring to the public GitHub repository, the installable versioned ZIP, and the three-frame animation screenshot prepared for the Chrome Web Store listing.

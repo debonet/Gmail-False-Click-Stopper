@@ -6,6 +6,10 @@ Gmail False Click Stopper helps prevent those mistakes with short animations whe
 
 The extension is free, and the [source is publicly available on GitHub](https://github.com/debonet/Gmail-False-Click-Stopper).
 
+**[Download Gmail False Click Stopper 1.1.21 (.zip)](https://github.com/debonet/Gmail-False-Click-Stopper/releases/download/v1.1.21/Gmail-False-Click-Stopper-1.1.21.zip)**
+
+![Three frames showing an incoming message expand into place, with clicks blocked until the row settles.](https://raw.githubusercontent.com/debonet/Gmail-False-Click-Stopper/main/assets/chrome-web-store-arrival.png)
+
 ## What it does
 
 - **Incoming mail.** New rows expand gradually so the messages below move with them.
@@ -15,7 +19,7 @@ The extension is free, and the [source is publicly available on GitHub](https://
 ## Install from a ZIP or source
 
 1. For an update, remove the old Gmail False Click Stopper card from `chrome://extensions` and delete its previously extracted version folder.
-2. Extract the ZIP or use a checkout of this repository.
+2. Download and extract the ZIP linked above, or use a checkout of this repository.
 3. In `chrome://extensions`, enable **Developer mode**, choose **Load unpacked**, and select the folder containing `manifest.json`.
 4. Refresh Gmail.
 
