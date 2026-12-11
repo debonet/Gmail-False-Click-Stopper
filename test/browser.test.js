@@ -532,3 +532,66 @@ fAfter(async () => {
   const aAfter = await fpxEvaluate(`({calls:window.rollupActionCalls,row:!!document.querySelector('[data-legacy-thread-id="rollup-delete"]'),second:!!document.querySelector('[data-legacy-thread-id="rollup-following-two"]'),third:!!document.querySelector('[data-legacy-thread-id="rollup-following-three"]')})`);
   aAssert.deepEqual(aAfter,{calls:1,row:false,second:true,third:true});
 });
+
+/* {#t-tbvaqf} */ test('a 68px padded Gmail row stays at 68px when rollup starts', async () => {
+  // @proves s-s5moyq@4d6c288
+  const aInitial = await fpxEvaluate(`(async () => {
+    await chrome.storage.local.set({msFade:600});
+    const eTable = document.createElement('table');
+    eTable.innerHTML = '<tbody><tr style="display:block;box-sizing:content-box;height:60px;padding:4px 0"><td><button aria-label="Delete">Delete</button></td></tr></tbody>';
+    document.body.append(eTable);
+    const eRow = eTable.querySelector('tr');
+    const eButton = eRow.querySelector('button');
+    window.paddedActionCalls = 0;
+    eButton.addEventListener('click', () => { window.paddedActionCalls++; eTable.remove(); });
+    const before = eRow.getBoundingClientRect().height;
+    eButton.click();
+    return {before, after:eRow.getBoundingClientRect().height, calls:window.paddedActionCalls};
+  })()`);
+  aAssert.deepEqual(aInitial, {before:68,after:68,calls:0});
+  await fpDelay(250);
+  const rDuring = await fpxEvaluate(`document.querySelector('tr[data-gsl-rollup]').getBoundingClientRect().height`);
+  aAssert.ok(rDuring > 0 && rDuring < 68);
+  await fpDelay(450);
+  aAssert.equal(await fpxEvaluate('window.paddedActionCalls'), 1);
+});
+
+/* {#t-9rz5ed} */ test('an incompatible rollup fades the original row before handing Delete to Gmail', async () => {
+  // @proves s-z7ztxy@69bcec4
+  const aInitial = await fpxEvaluate(`(async () => {
+    await chrome.storage.local.set({msFade:600});
+    const eTable = document.createElement('table');
+    eTable.innerHTML = '<tbody><tr id="fixed-height-delete" style="display:block;height:68px"><td><button aria-label="Delete">Delete</button></td></tr></tbody>';
+    document.body.append(eTable);
+    const eStyle = document.createElement('style');
+    eStyle.textContent = '#fixed-height-delete[data-gsl-rollup]:not([data-gsl-rollup="fade"]) { min-height: 76px; }';
+    document.head.append(eStyle);
+    const eRow = eTable.querySelector('tr');
+    const eButton = eRow.querySelector('button');
+    window.fixedHeightActionCalls = 0;
+    eButton.addEventListener('click', () => {
+      window.fixedHeightActionCalls++;
+      eTable.remove();
+      eStyle.remove();
+    });
+    eButton.click();
+    return {height:eRow.getBoundingClientRect().height, calls:window.fixedHeightActionCalls};
+  })()`);
+  aAssert.deepEqual(aInitial, {height:68,calls:0});
+  await fpDelay(250);
+  const aDuring = await fpxEvaluate(`(() => {
+    const eRow = document.getElementById('fixed-height-delete');
+    return {
+      height:eRow.getBoundingClientRect().height,
+      opacity:Number(getComputedStyle(eRow).opacity),
+      copies:document.querySelectorAll('[data-gsl-visual]').length,
+      calls:window.fixedHeightActionCalls,
+    };
+  })()`);
+  aAssert.equal(aDuring.height, 68);
+  aAssert.ok(aDuring.opacity > 0 && aDuring.opacity < 1);
+  aAssert.equal(aDuring.copies, 0);
+  aAssert.equal(aDuring.calls, 0);
+  await fpDelay(450);
+  aAssert.equal(await fpxEvaluate('window.fixedHeightActionCalls'), 1);
+});

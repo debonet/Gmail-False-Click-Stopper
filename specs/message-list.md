@@ -36,6 +36,10 @@ Statement ids: complete
 
 * {#s-drmg3l <m-7jse29@5c638c1,m-6unzw7@44626a6} During a user-triggered row removal, progressively reduce the original `<tr>` element's height and clip its contents with overflow hidden over the configured removal-fade duration; preserve its cells and hover-control state, move following rows upward with it, keep the connected target tracked at zero height during Gmail hover mutations, and do not mistake it for an unsolicited removal or add a duplicate visual row.
 
+* {#s-s5moyq <m-6lpdj3@74cfb81,m-7jse29@5c638c1} A removal rollup starts at the row's original rendered height when the row's CSS height excludes its vertical padding or borders.
+
+* {#s-z7ztxy <m-6lpdj3@74cfb81,m-7jse29@5c638c1} If the extension cannot start a removal rollup at the row's original height, it fades the original row in place over the configured removal duration before replaying the action.
+
 * {#s-h7wjt5 <m-7jse29@5c638c1} Once the row has collapsed, the extension activates the requested Gmail action and restores the row's original height if Gmail does not remove it.
 
 * {#s-dmfk38 <m-uoybph@5ac10df} During a user-triggered deletion, a wrapped message row keeps its complete responsive content rendered in its original columns as the row rolls up; it does not blank or redraw with only some of its lines.

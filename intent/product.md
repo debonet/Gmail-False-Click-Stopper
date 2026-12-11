@@ -74,3 +74,6 @@ The mouse down events seem to be attached to its parents, not to the buttons dir
 * {#m-bensi2} USER: "I see NO colors at all: [Image #1]"
   Follow-up: USER: "And nothing shows up in the javascript console"
   Context: The screenshot from testing visual diagnostics in 1.1.17 shows a blank row-sized area in Gmail's Spam list with no colored animation markers.
+
+* {#m-6lpdj3} USER: "[Image #1] [Image #2]"
+  Context: The 1.1.18 diagnostics show that the extension saw a native Delete click in Gmail, passed it through after the row changed from 68px to 76px during rollup setup, then created a removal copy and subsequently classified another row as inserted.

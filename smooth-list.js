@@ -1,4 +1,4 @@
-/* Gmail False Click Stopper 1.1.18 */
+/* Gmail False Click Stopper 1.1.19 */
 (() => {
   'use strict';
   // @implements s-x6ew1e@bcc1514
@@ -88,7 +88,7 @@
       eDebugPanel.setAttribute('aria-hidden', 'true');
       document.body.append(eDebugPanel);
     }
-    eDebugPanel.textContent = ['GFS 1.1.18 · Diagnostics active',
+    eDebugPanel.textContent = ['GFS 1.1.19 · Diagnostics active',
       'Red: press · Cyan: rollup · Magenta: copy · Amber: reveal',
       ...vsDebugLine].join('\n');
   }
@@ -386,7 +386,11 @@
   }
   // @implements s-4kdf1s@3494ec5
   // @implements s-drmg3l@6d76175
+  // @implements s-s5moyq@4d6c288
+  // @implements s-z7ztxy@69bcec4
   // @tested-by #t-atcno8
+  // @tested-by #t-tbvaqf
+  // @tested-by #t-9rz5ed
   function fStartRemovalRollup(eRow,eAction) {
     if(aRemovalRollupByRow.has(eRow))return true;
     const rHeight=faBounds(eRow).height;
@@ -403,36 +407,54 @@
     };
     fSetHeight(aRollupState,aRollupState.height);
     eRow.setAttribute(sRollupAttribute,'');
+    let rActualHeight = faBounds(eRow).height;
+    // CSS height can exclude padding and borders that the rendered bounds include.
+    if (rActualHeight - rHeight > 2 && rActualHeight < 2 * rHeight) {
+      aRollupState.from = 2 * rHeight - rActualHeight;
+      fSetHeight(aRollupState, aRollupState.from);
+      rActualHeight = faBounds(eRow).height;
+      if (Math.abs(rActualHeight - rHeight) <= 2) {
+        fDebug(`rollup calibrated: CSS height ${Math.round(aRollupState.from)}px, rendered ${Math.round(rActualHeight)}px`, eRow);
+      }
+    }
+    if (Math.abs(rActualHeight - rHeight) > 2) {
+      aRollupState.bFade = true;
+      eRow.setAttribute(sRollupAttribute, 'fade');
+      fRestoreRollupHeight(aRollupState);
+      fDebug(`rollup layout changed from ${Math.round(rHeight)}px to ${Math.round(rActualHeight)}px: fading original row`, eRow);
+    }
     aRemovalRollupByRow.set(eRow,aRollupState);
     setRemovalRollup.add(aRollupState);
-    const rActualHeight = faBounds(eRow).height;
-    if(Math.abs(rActualHeight-aRollupState.height)>2) {
-      fDebug(`click passed: layout changed from ${Math.round(rHeight)}px to ${Math.round(rActualHeight)}px`, eRow);
-      eRow.removeAttribute(sRollupAttribute);
-      if(aRollupState.oldHeightValue) {
-        eRow.style.setProperty('--gsl-height',aRollupState.oldHeightValue,
-          aRollupState.oldHeightPriority);
-      } else eRow.style.removeProperty('--gsl-height');
-      aRemovalRollupByRow.delete(eRow);
-      setRemovalRollup.delete(aRollupState);
-      return false;
-    }
     fSchedule();
     return true;
+  }
+  function fRestoreRollupHeight(aRollupState) {
+    const eRow = aRollupState.row;
+    if (aRollupState.oldHeightValue) {
+      eRow.style.setProperty('--gsl-height', aRollupState.oldHeightValue,
+        aRollupState.oldHeightPriority);
+    } else {
+      eRow.style.removeProperty('--gsl-height');
+    }
   }
   function fRemoveRemovalRollup(aRollupState,bRestore=true) {
     setRemovalRollup.delete(aRollupState);
     aRemovalRollupByRow.delete(aRollupState.row);
     if(bRestore&&aRollupState.row.isConnected) {
       aRollupState.row.removeAttribute(sRollupAttribute);
-      if(aRollupState.oldHeightValue) {
-        aRollupState.row.style.setProperty('--gsl-height',
-          aRollupState.oldHeightValue,aRollupState.oldHeightPriority);
-      } else aRollupState.row.style.removeProperty('--gsl-height');
+      fRestoreRollupHeight(aRollupState);
+      if (aRollupState.bFade) aRollupState.row.style.removeProperty('--gsl-rollup-opacity');
     }
   }
-  function fSetRollupHeight(aRollupState,rProgress) {
-    fSetHeight(aRollupState,aRollupState.from*Math.max(0,1-rProgress));
+  // @implements s-z7ztxy@69bcec4
+  // @tested-by #t-9rz5ed
+  function fSetRollupProgress(aRollupState,rProgress) {
+    const rRemaining = Math.max(0, 1 - rProgress);
+    if (aRollupState.bFade) {
+      aRollupState.row.style.setProperty('--gsl-rollup-opacity', String(rRemaining));
+    } else {
+      fSetHeight(aRollupState, aRollupState.from * rRemaining);
+    }
   }
   // @implements s-4kdf1s@3494ec5
   // @implements s-lis5fp@9d15a44
@@ -469,7 +491,8 @@
     if(!fStartRemovalRollup(eRow,eAction))return;
     aEvent.preventDefault();
     aEvent.stopImmediatePropagation();
-    fDebug(`click held: rollup over ${msFade}ms`, eRow);
+    const sAnimation = aRemovalRollupByRow.get(eRow).bFade ? 'fade' : 'rollup';
+    fDebug(`click held: ${sAnimation} over ${msFade}ms`, eRow);
   }
   // @implements s-iu8kcc@668cb8b
   // @implements s-518aou@d207dff
@@ -630,11 +653,15 @@
       if(aRollupState.start===null)aRollupState.start=rNow;
       const rProgress=Math.min(1,
         (rNow-aRollupState.start)/Math.max(1,aRollupState.duration));
-      fSetRollupHeight(aRollupState,rProgress);
+      fSetRollupProgress(aRollupState,rProgress);
       if (bDebug && rProgress >= 0.5 && !aRollupState.bDebugSampled) {
         aRollupState.bDebugSampled = true;
-        const rHeight = Math.round(faBounds(aRollupState.row).height);
-        fDebug(`rollup: requested ${Math.round(aRollupState.height)}px, actual ${rHeight}px`, aRollupState.row);
+        if (aRollupState.bFade) {
+          fDebug(`fade: opacity ${Math.round((1 - rProgress) * 100)}%`, aRollupState.row);
+        } else {
+          const rHeight = Math.round(faBounds(aRollupState.row).height);
+          fDebug(`rollup: requested ${Math.round(aRollupState.height)}px, actual ${rHeight}px`, aRollupState.row);
+        }
       }
       if(rProgress>=1&&!aRollupState.actionDispatched) {
         if (bDebug) {
