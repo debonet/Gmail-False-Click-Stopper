@@ -20,14 +20,18 @@ fMakeDirectory(sDistDirectory, { recursive: true });
 // @implements s-9wqun6@8c0554d
 // @tested-by #t-8wo4oj
 for (const sOldRelease of fvReadDirectory(sDistDirectory)) {
-  if (/^Gmail-False-Click-Stopper-\d+\.\d+\.\d+(?:\.zip)?$/.test(sOldRelease)) {
+  if (/^Gmail-False-Click-Stopper-\d+\.\d+\.\d+(?:(?:-store)?\.zip)?$/.test(sOldRelease)) {
     fRemovePath(fsJoin(sDistDirectory, sOldRelease), { recursive: true, force: true });
   }
 }
 fMakeDirectory(sReleaseDirectory, { recursive: true });
+const vsExtensionFile = [
+  'manifest.json', 'smooth-list.js', 'smooth-list.css', 'settings.js',
+  'options.html', 'options.css', 'options.js',
+];
 // @implements s-4a05om@6b5e35c
 // @implements s-s796gw@b79ec78
-for (const sReleaseFile of ['manifest.json', 'smooth-list.js', 'smooth-list.css', 'settings.js', 'options.html', 'options.css', 'options.js', 'README.md']) {
+for (const sReleaseFile of [...vsExtensionFile, 'README.md']) {
   fCopyFile(fsJoin(sProjectRoot, sReleaseFile), fsJoin(sReleaseDirectory, sReleaseFile));
 }
 
@@ -37,9 +41,17 @@ for (const sReleaseFile of ['manifest.json', 'smooth-list.js', 'smooth-list.css'
 // @tested-by #t-8t69o4
 fCopyFile(fsJoin(sProjectRoot, 'icons'), fsJoin(sReleaseDirectory, 'icons'), { recursive: true });
 
-const aZipResult = faSpawnSync('zip', ['-qr', sArchiveName, sReleaseDirectoryName], {
-  cwd: sDistDirectory,
-  stdio: 'inherit',
-});
-if (aZipResult.error) throw aZipResult.error;
-if (aZipResult.status !== 0) process.exit(aZipResult.status ?? 1);
+function fZip(sDirectory, sPath, vsEntry) {
+  const aZipResult = faSpawnSync('zip', ['-qr', sPath, ...vsEntry], {
+    cwd: sDirectory,
+    stdio: 'inherit',
+  });
+  if (aZipResult.error) throw aZipResult.error;
+  if (aZipResult.status !== 0) process.exit(aZipResult.status ?? 1);
+}
+
+// @implements s-e26z9j@bf079c0
+// @implements s-hymstw@360835f
+// @tested-by #t-8wo4oj
+fZip(sDistDirectory, fsJoin(sDistDirectory, sArchiveName), [sReleaseDirectoryName]);
+fZip(sReleaseDirectory, fsJoin(sDistDirectory, `${sReleaseDirectoryName}-store.zip`), [...vsExtensionFile, 'icons']);

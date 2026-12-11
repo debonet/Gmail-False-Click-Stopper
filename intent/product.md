@@ -91,3 +91,18 @@ The mouse down events seem to be attached to its parents, not to the buttons dir
   > Use a flat vector style with strong contrast, generous spacing, and thick shapes that remain recognizable at **16 × 16 pixels**. Keep the palette to navy, white, and mint. Avoid text, Gmail logos, gradients, shadows, and fine details.
   >
   > Output a single centered **1024 × 1024 PNG** with transparent corners outside the rounded square. Show the icon by itself, without a mockup or presentation board.
+
+* {#m-8q2hx1} USER: "Ok, very nice. Commit, push, and let's deploy to the google extension store"
+  Context: The user approved the icon release and wants to prepare Gmail False Click Stopper for the Chrome Web Store.
+  Follow-up: USER: "Oh wait, is the README in good shape?"
+
+* {#m-4lpg1v} USER: "The readme should explain the full motivation:
+
+  clicks on those icons can end up being applied to the wrong message when changes happen between the time you intend to click and when the click actually happens. Among other problems, This can result in lost email. This extension fixes that by introducing a small click-blocking animation when new messages appear, or existing messages are deleted.
+
+  Source is publically avilable at <github locatioN>
+
+  Free.
+
+  Use it in good health."
+  Context: The icons are Gmail’s individual message actions, such as Archive and Delete. The text belongs in the public README for Gmail False Click Stopper.

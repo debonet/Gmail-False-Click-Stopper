@@ -7,7 +7,7 @@ const sDistDirectory = fsJoin(sProjectRoot, 'dist');
 // @implements s-mb1u7g@42ae1d2
 // @tested-by #t-9muefm
 for (const sOldRelease of fvReadDirectory(sDistDirectory)) {
-  if (/^Gmail-False-Click-Stopper-\d+\.\d+\.\d+(?:\.zip)?$/.test(sOldRelease)) {
+  if (/^Gmail-False-Click-Stopper-\d+\.\d+\.\d+(?:(?:-store)?\.zip)?$/.test(sOldRelease)) {
     fRemovePath(fsJoin(sDistDirectory, sOldRelease), { recursive: true, force: true });
   }
 }

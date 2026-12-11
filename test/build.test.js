@@ -49,21 +49,25 @@ function faMake(...vsArg) {
   // @proves s-s796gw@b79ec78
   // @proves s-jb7bky@20205fa
   // @proves s-ynf1a6@f58fdf8
+  // @proves s-hymstw@360835f
   aAssert.match(aManifest.version, /^\d+\.\d+\.\d+$/);
   aAssert.equal(aManifest.name, 'Gmail False Click Stopper');
   aAssert.equal(aManifest.content_scripts[0].run_at, 'document_start');
   const sDistDirectory = fsJoin(sProjectRoot,'dist');
   const sOldReleaseDirectory = fsJoin(sDistDirectory,'Gmail-False-Click-Stopper-0.0.1');
   const sOldArchive = fsJoin(sDistDirectory,'Gmail-False-Click-Stopper-0.0.1.zip');
+  const sOldStoreArchive = fsJoin(sDistDirectory,'Gmail-False-Click-Stopper-0.0.1-store.zip');
   const sUnrelatedFile = fsJoin(sDistDirectory,'keep-this-file.txt');
   fMakeDirectory(sOldReleaseDirectory,{recursive:true});
   fWriteFile(fsJoin(sOldReleaseDirectory,'old.txt'),'old release');
   fWriteFile(sOldArchive,'old archive');
+  fWriteFile(sOldStoreArchive,'old store archive');
   fWriteFile(sUnrelatedFile,'unrelated');
   const aCommandResult = faMake('package');
   aAssert.equal(aCommandResult.status, 0, aCommandResult.stderr);
   aAssert.equal(fbExists(sOldReleaseDirectory),false);
   aAssert.equal(fbExists(sOldArchive),false);
+  aAssert.equal(fbExists(sOldStoreArchive),false);
   aAssert.equal(fbExists(sUnrelatedFile),true);
   fRemovePath(sUnrelatedFile,{force:true});
   const sReleasePath = fsJoin(sProjectRoot, 'dist', sReleaseDirectory);
@@ -98,6 +102,18 @@ function faMake(...vsArg) {
     aAssert.equal(aIcon.stdout.readUInt32BE(16), Number(sSize));
     aAssert.equal(aIcon.stdout.readUInt32BE(20), Number(sSize));
   }
+  const sStoreArchive = fsJoin(sDistDirectory, `${sReleaseDirectory}-store.zip`);
+  const aStoreEntries = faSpawnSync('unzip', ['-Z1', sStoreArchive], {encoding:'utf8'});
+  aAssert.equal(aStoreEntries.status, 0, aStoreEntries.stderr);
+  const vsStoreFile = aStoreEntries.stdout.trim().split('\n').filter(sEntry => !sEntry.endsWith('/'));
+  const vsWrappedRuntime = aArchiveContents.stdout.trim().split('\n')
+    .filter(sEntry => !sEntry.endsWith('/') && !sEntry.endsWith('/README.md'))
+    .map(sEntry => sEntry.slice(sReleaseDirectory.length + 1));
+  aAssert.deepEqual(vsStoreFile.sort(), vsWrappedRuntime.sort());
+  aAssert.ok(vsStoreFile.includes('manifest.json'));
+  const aStoreManifest = faSpawnSync('unzip', ['-p', sStoreArchive, 'manifest.json'], {encoding:'utf8'});
+  aAssert.equal(aStoreManifest.status, 0, aStoreManifest.stderr);
+  aAssert.deepEqual(JSON.parse(aStoreManifest.stdout), aReleaseManifest);
 });
 
 /* {#t-9muefm} */ test('make clean removes generated versioned release files', () => {
@@ -112,6 +128,7 @@ function faMake(...vsArg) {
   aAssert.equal(aCleanupResult.status, 0, aCleanupResult.stderr);
   aAssert.equal(fbExists(fsJoin(sProjectRoot, 'dist', sReleaseDirectory)), false);
   aAssert.equal(fbExists(fsJoin(sProjectRoot, 'dist', sArchiveName)), false);
+  aAssert.equal(fbExists(fsJoin(sProjectRoot, 'dist', `${sReleaseDirectory}-store.zip`)), false);
   aAssert.equal(fbExists(sOldReleaseDirectory),false);
   aAssert.equal(fbExists(sOldArchive),false);
 });

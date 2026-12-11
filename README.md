@@ -1,30 +1,36 @@
-# Gmail-False-Click-Stopper-1.1.21
+# Gmail False Click Stopper
 
-A Chrome Manifest V3 extension that prevents accidental clicks when Gmail changes the message list underneath you. Subtle animations block clicks on newly arriving rows until their reveal finishes. It makes no network requests and stores only extension preferences locally.
+Gmail can move messages between the moment you decide to click and the moment the click lands. If the list shifts under your pointer, the Archive or Delete icon you meant to click can belong to a different message by then. That can send the wrong email to Archive or Trash, where you might never find it.
 
-## Update or install
+Gmail False Click Stopper helps prevent those mistakes with short animations when messages arrive or are removed. New rows expand into place and block clicks until they settle. When you archive or delete a message, the row rolls up or fades before Gmail carries out the action.
+
+The extension is free, and the [source is publicly available on GitHub](https://github.com/debonet/Gmail-False-Click-Stopper).
+
+## What it does
+
+- **Incoming mail.** New rows expand gradually so the messages below move with them.
+- **Archive and Delete.** Individual message rows roll up or fade before Gmail performs the action.
+- **Reordering.** When an existing thread moves, the extension animates the change so the list is easier to follow.
+
+## Install from a ZIP or source
 
 1. For an update, remove the old Gmail False Click Stopper card from `chrome://extensions` and delete its previously extracted version folder.
-2. Extract this ZIP. The enclosing folder is `Gmail-False-Click-Stopper-1.1.21`.
-3. Open `chrome://extensions`, enable Developer mode, choose Load unpacked, and select the new version folder containing `manifest.json`.
+2. Extract the ZIP or use a checkout of this repository.
+3. In `chrome://extensions`, enable **Developer mode**, choose **Load unpacked**, and select the folder containing `manifest.json`.
 4. Refresh Gmail.
-5. To adjust the animation timings, open the extension's Details page in `chrome://extensions`, then select Extension options.
-
-## Behavior
-
-- Insertions: start at an actual one-CSS-pixel row height at the final location; expand linearly to natural height over the configured duration (700 ms by default). The browser's table layout moves the subsequent rows; no existing rows are translated or animated independently. A temporary inert visual copy is anchored at the top edge and clipped to the growing row's height. No initial fade or bottom-up translation.
-- New row controls: the live row's contents and pointer events are disabled during growth. The visual copy is noninteractive; recognizable hover-action controls are hidden. The live row and its normal hover behavior return upon completion.
-- Deletions: activating an individual message's Archive or Delete control waits for the configured duration (250 ms by default). The original row rolls up in place or fades in place if the extension cannot start the rollup at the original height. The extension then replays the action. If Gmail leaves the row in place, the extension restores its appearance.
-- Existing threads moved to another position: grow at the new location while their old slot fades and then collapses progressively, avoiding a sudden unsolicited shift.
-- Hover: DOM mutations inside rows are ignored unless a known thread identifier changes. Ordinary hover class/style changes never initiate animation. No per-frame rescanning of the message list.
-- Navigation, large list replacements, and unsupported row geometries fall back to Gmail's normal rendering rather than risking a broken layout.
 
 ## Settings
 
-Use the two controls on the Extension options page to set the incoming-row reveal and removal-rollup durations. Each accepts 100–2000 ms in 50 ms steps; defaults are 700 ms and 250 ms. Changes apply to new animations immediately, including in open Gmail tabs. Use Restore defaults to return both values to their initial settings.
+On the extension’s **Details** page in `chrome://extensions`, open **Extension options**. The default timings are **700 ms** for incoming rows and **250 ms** for removals. You can set each from 100 to 2,000 ms. Save to apply the settings to future animations, including in open Gmail tabs.
 
-## Visual diagnostics
+Visual diagnostics are off by default. To troubleshoot, enable **Show visual diagnostics in Gmail** and save. After reproducing the problem, share the `[GFS]` lines from the Chrome DevTools Console or a crop of the diagnostics panel. The trace uses temporary row numbers and contains no email text or Gmail identifiers.
 
-Visual diagnostics are off by default. To turn them on, open Extension options, check **Show visual diagnostics in Gmail**, and save. The **Diagnostics active** panel appears at the top of Gmail.
+## Privacy
 
-Red marks where the press started and stays visible for four seconds. Cyan marks the original row during rollup, magenta marks a temporary removal copy, and amber marks a growing row. After reproducing the issue, share a crop of the panel or copy the `[GFS]` lines from Chrome DevTools Console. The trace uses temporary row numbers and contains no message text or Gmail identifiers.
+The extension works locally in Gmail. It uses Chrome’s local extension storage for your settings and makes no network requests. Read the [privacy policy](https://github.com/debonet/Gmail-False-Click-Stopper/blob/main/PRIVACY.md).
+
+## Build a package
+
+Run `make package` to create the unpacked folder and two ZIPs in `dist/`. Use `Gmail-False-Click-Stopper-<version>.zip` for manual installation and the ZIP ending in `-store.zip` for Chrome Web Store upload.
+
+Use it in good health.
