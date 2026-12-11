@@ -77,3 +77,6 @@ The mouse down events seem to be attached to its parents, not to the buttons dir
 
 * {#m-6lpdj3} USER: "[Image #1] [Image #2]"
   Context: The 1.1.18 diagnostics show that the extension saw a native Delete click in Gmail, passed it through after the row changed from 68px to 76px during rollup setup, then created a removal copy and subsequently classified another row as inserted.
+
+* {#m-0m1hd6} USER: "Turn off the debug info, but leave it behind a switch that you can turn on in the options."
+  Context: The user confirmed the Gmail Delete animation worked in 1.1.19 and wants future builds to start with diagnostics off.

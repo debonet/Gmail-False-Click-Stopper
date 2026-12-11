@@ -24,7 +24,7 @@ Statement ids: complete
 
 * {#s-518aou <m-eisvbo@f7479cf} When Gmail replaces a message table section during deletion, the fading row remains at its initial horizontal screen position.
 
-* {#s-84cpu4 <arch} The extension options page lets the user enable or disable visual diagnostics, which are off by default and saved locally.
+* {#s-84cpu4 <m-0m1hd6@6eac3ea} The extension options page lets the user enable or disable visual diagnostics, which are off by default and saved locally.
 
 * {#s-rvgmdq <m-m05ck8@ba79bc1} When visual diagnostics are enabled, the message list distinguishes a native row rolling up, a temporary removal copy, and a growing row by color without changing layout or hit targets.
 

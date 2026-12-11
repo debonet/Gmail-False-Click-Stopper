@@ -1,10 +1,7 @@
 (() => {
   'use strict';
 
-  // @implements s-xpbnye@f4af9ac
-  // @tested-by #t-d8uka1
-  const bDiagnosticsBuild = chrome.runtime?.getManifest?.().version_name?.endsWith(' Diagnostics') ?? false;
-  const aDefaults = Object.freeze({ msGrow: 700, msFade: 250, bDebug: bDiagnosticsBuild });
+  const aDefaults = Object.freeze({ msGrow: 700, msFade: 250, bDebug: false });
   const nMinimum = 100, nMaximum = 2000, nStep = 50;
 
   // @implements s-84cpu4@81b72c9

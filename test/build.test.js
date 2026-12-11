@@ -14,7 +14,6 @@ function faMake(...vsArg) {
   const aEnvironment = { ...process.env, MAKEFLAGS: '' };
   delete aEnvironment.TEST_FILES;
   delete aEnvironment.NODE_TEST_CONTEXT;
-  delete aEnvironment.GFS_DIAGNOSTICS;
   return faSpawnSync('make', ['-C', sProjectRoot, ...vsArg], {
     encoding: 'utf8',
     env: aEnvironment,
@@ -83,17 +82,6 @@ function faMake(...vsArg) {
   for (const sOptionsAsset of ['settings.js','options.html','options.css','options.js']) {
     aAssert.ok(aArchiveContents.stdout.split('\n').includes(`${sReleaseDirectory}/${sOptionsAsset}`));
   }
-});
-
-/* {#t-e5ds3u} */ test('the diagnostics package carries its mode in the installed manifest', () => {
-  // @proves s-xpbnye@f4af9ac
-  const aResult = faMake('package', 'GFS_DIAGNOSTICS=1');
-  aAssert.equal(aResult.status, 0, aResult.stderr);
-  const aZipManifest = faSpawnSync('unzip', [
-    '-p', fsJoin(sProjectRoot, 'dist', sArchiveName), `${sReleaseDirectory}/manifest.json`,
-  ], { encoding: 'utf8' });
-  aAssert.equal(aZipManifest.status, 0, aZipManifest.stderr);
-  aAssert.equal(JSON.parse(aZipManifest.stdout).version_name, `${aManifest.version} Diagnostics`);
 });
 
 /* {#t-9muefm} */ test('make clean removes generated versioned release files', () => {
