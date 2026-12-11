@@ -1,4 +1,4 @@
-/* Gmail False Click Stopper 1.1.20 */
+/* Gmail False Click Stopper 1.1.21 */
 (() => {
   'use strict';
   // @implements s-x6ew1e@bcc1514
@@ -88,7 +88,7 @@
       eDebugPanel.setAttribute('aria-hidden', 'true');
       document.body.append(eDebugPanel);
     }
-    eDebugPanel.textContent = ['GFS 1.1.20 · Diagnostics active',
+    eDebugPanel.textContent = ['GFS 1.1.21 · Diagnostics active',
       'Red: press · Cyan: rollup · Magenta: copy · Amber: reveal',
       ...vsDebugLine].join('\n');
   }

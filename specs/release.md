@@ -15,3 +15,7 @@ Statement ids: complete
 * {#s-mn0ede <m-3gh9oi@abe48c3} A release version contains three numeric components separated by periods.
 
 * {#s-s796gw <m-bav8k0@a533ec6} Each release README tells someone installing an update to remove the previous extension and its extracted folder before loading the current release folder.
+
+* {#s-jb7bky <m-ku2pir@533c1e1} The extension uses the supplied inbox-and-cursor artwork as its Chrome toolbar and extension icon.
+
+* {#s-kuhhif <arch} The packaged 128px extension icon has transparent padding around its centered artwork for the Chrome Web Store.

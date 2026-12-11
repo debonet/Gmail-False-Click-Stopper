@@ -1,11 +1,11 @@
-# Gmail-False-Click-Stopper-1.1.20
+# Gmail-False-Click-Stopper-1.1.21
 
 A Chrome Manifest V3 extension that prevents accidental clicks when Gmail changes the message list underneath you. Subtle animations block clicks on newly arriving rows until their reveal finishes. It makes no network requests and stores only extension preferences locally.
 
 ## Update or install
 
 1. For an update, remove the old Gmail False Click Stopper card from `chrome://extensions` and delete its previously extracted version folder.
-2. Extract this ZIP. The enclosing folder is `Gmail-False-Click-Stopper-1.1.20`.
+2. Extract this ZIP. The enclosing folder is `Gmail-False-Click-Stopper-1.1.21`.
 3. Open `chrome://extensions`, enable Developer mode, choose Load unpacked, and select the new version folder containing `manifest.json`.
 4. Refresh Gmail.
 5. To adjust the animation timings, open the extension's Details page in `chrome://extensions`, then select Extension options.

@@ -15,3 +15,5 @@ Statement ids: complete
 * {#s-mb1u7g <m-bav8k0@a533ec6} `make clean` removes every generated versioned release ZIP archive from `dist/`.
 
 * {#s-4a05om <arch} `make package` includes the animation options page and its scripts in the release directory and ZIP.
+
+* {#s-ynf1a6 <arch} The release ZIP includes a PNG with matching pixel dimensions for every icon size declared in the extension manifest.

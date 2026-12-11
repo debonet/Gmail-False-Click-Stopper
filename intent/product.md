@@ -80,3 +80,14 @@ The mouse down events seem to be attached to its parents, not to the buttons dir
 
 * {#m-0m1hd6} USER: "Turn off the debug info, but leave it behind a switch that you can turn on in the options."
   Context: The user confirmed the Gmail Delete animation worked in 1.1.19 and wants future builds to start with diagnostics off.
+
+* {#m-ku2pir} USER: "Here you go."
+  Context: In response to the icon design discussion for Gmail False Click Stopper, the user supplied a square PNG showing white inbox rows and a white cursor over a mint selected row on a navy background. The prompt used in ChatGPT follows.
+
+  > Create a clean, square icon for a Chrome extension called **Gmail False Click Stopper**. The extension prevents accidental clicks when Gmail’s message list shifts.
+  >
+  > On a deep navy rounded square, draw three simple inbox rows. Make the top and bottom rows short white bars. Put a mint highlight behind the middle row, and place a bold white mouse cursor with its tip landing on that row. The selected row and cursor should be the first things you notice.
+  >
+  > Use a flat vector style with strong contrast, generous spacing, and thick shapes that remain recognizable at **16 × 16 pixels**. Keep the palette to navy, white, and mint. Avoid text, Gmail logos, gradients, shadows, and fine details.
+  >
+  > Output a single centered **1024 × 1024 PNG** with transparent corners outside the rounded square. Show the icon by itself, without a mockup or presentation board.

@@ -47,6 +47,8 @@ function faMake(...vsArg) {
   // @proves s-e26z9j@bf079c0
   // @proves s-4kdf1s@3494ec5
   // @proves s-s796gw@b79ec78
+  // @proves s-jb7bky@20205fa
+  // @proves s-ynf1a6@f58fdf8
   aAssert.match(aManifest.version, /^\d+\.\d+\.\d+$/);
   aAssert.equal(aManifest.name, 'Gmail False Click Stopper');
   aAssert.equal(aManifest.content_scripts[0].run_at, 'document_start');
@@ -81,6 +83,20 @@ function faMake(...vsArg) {
   aAssert.ok(aArchiveContents.stdout.split('\n').includes(`${sReleaseDirectory}/manifest.json`));
   for (const sOptionsAsset of ['settings.js','options.html','options.css','options.js']) {
     aAssert.ok(aArchiveContents.stdout.split('\n').includes(`${sReleaseDirectory}/${sOptionsAsset}`));
+  }
+  aAssert.deepEqual(Object.keys(aReleaseManifest.icons), ['16', '32', '48', '128']);
+  const aToolbarIcon = aReleaseManifest.action.default_icon;
+  aAssert.deepEqual(Object.keys(aToolbarIcon), ['16', '24', '32']);
+  aAssert.equal(aToolbarIcon['16'], aReleaseManifest.icons['16']);
+  aAssert.equal(aToolbarIcon['32'], aReleaseManifest.icons['32']);
+  for (const [sSize, sPath] of Object.entries({ ...aReleaseManifest.icons, ...aToolbarIcon })) {
+    const aIcon = faSpawnSync('unzip', [
+      '-p', fsJoin(sDistDirectory, sArchiveName), `${sReleaseDirectory}/${sPath}`,
+    ]);
+    aAssert.equal(aIcon.status, 0, String(aIcon.stderr));
+    aAssert.deepEqual(aIcon.stdout.subarray(0, 8), Buffer.from('89504e470d0a1a0a', 'hex'));
+    aAssert.equal(aIcon.stdout.readUInt32BE(16), Number(sSize));
+    aAssert.equal(aIcon.stdout.readUInt32BE(20), Number(sSize));
   }
 });
 

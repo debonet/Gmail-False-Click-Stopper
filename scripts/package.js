@@ -31,6 +31,12 @@ for (const sReleaseFile of ['manifest.json', 'smooth-list.js', 'smooth-list.css'
   fCopyFile(fsJoin(sProjectRoot, sReleaseFile), fsJoin(sReleaseDirectory, sReleaseFile));
 }
 
+// @implements s-ynf1a6@f58fdf8
+// @implements s-kuhhif@c54bf7d
+// @tested-by #t-8wo4oj
+// @tested-by #t-8t69o4
+fCopyFile(fsJoin(sProjectRoot, 'icons'), fsJoin(sReleaseDirectory, 'icons'), { recursive: true });
+
 const aZipResult = faSpawnSync('zip', ['-qr', sArchiveName, sReleaseDirectoryName], {
   cwd: sDistDirectory,
   stdio: 'inherit',

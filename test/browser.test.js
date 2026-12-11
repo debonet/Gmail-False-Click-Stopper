@@ -595,3 +595,31 @@ fAfter(async () => {
   await fpDelay(450);
   aAssert.equal(await fpxEvaluate('window.fixedHeightActionCalls'), 1);
 });
+
+/* {#t-8t69o4} */ test('the store icon has centered artwork and transparent padding', async () => {
+  // @proves s-kuhhif@c54bf7d
+  const sIcon = fsReadFile(fsJoin(sProjectRoot, 'icons', 'icon128.png')).toString('base64');
+  const aBounds = await fpxEvaluate(`(async () => {
+    const eImage = new Image();
+    eImage.src = 'data:image/png;base64,${sIcon}';
+    await eImage.decode();
+    const eCanvas = document.createElement('canvas');
+    eCanvas.width = eCanvas.height = 128;
+    const aContext = eCanvas.getContext('2d');
+    aContext.drawImage(eImage, 0, 0);
+    const aPixels = aContext.getImageData(0, 0, 128, 128).data;
+    let left = 128, top = 128, right = -1, bottom = -1;
+    for (let y = 0; y < 128; y++) for (let x = 0; x < 128; x++) {
+      if (aPixels[(y * 128 + x) * 4 + 3] < 64) continue;
+      left = Math.min(left, x);
+      top = Math.min(top, y);
+      right = Math.max(right, x);
+      bottom = Math.max(bottom, y);
+    }
+    return {left, top, right, bottom};
+  })()`);
+  const {left, top, right, bottom} = aBounds;
+  aAssert.ok(left >= 15 && top >= 15 && right <= 112 && bottom <= 112, JSON.stringify(aBounds));
+  aAssert.ok(right - left >= 90 && bottom - top >= 90);
+  aAssert.ok(Math.abs(left + right - 127) <= 2 && Math.abs(top + bottom - 127) <= 2);
+});
