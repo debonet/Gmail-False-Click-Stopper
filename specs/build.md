@@ -2,6 +2,8 @@
 
 Statement ids: complete
 
+* {#s-xpbnye <arch} Packaging with `GFS_DIAGNOSTICS=1` creates an installable build labeled Diagnostics that starts with visual diagnostics enabled on a fresh install.
+
 * {#s-3oqfxf <arch} `make test` runs the complete automated test suite.
 
 * {#s-c9zt8c <arch} `make test` exits successfully only when every automated test passes.

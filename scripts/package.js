@@ -1,4 +1,4 @@
-const { cpSync: fCopyFile, mkdirSync: fMakeDirectory, readFileSync: fsReadFile, readdirSync: fvReadDirectory, rmSync: fRemovePath } = require('node:fs');
+const { cpSync: fCopyFile, mkdirSync: fMakeDirectory, readFileSync: fsReadFile, readdirSync: fvReadDirectory, rmSync: fRemovePath, writeFileSync: fWriteFile } = require('node:fs');
 const { join: fsJoin, resolve: fsResolve } = require('node:path');
 const { spawnSync: faSpawnSync } = require('node:child_process');
 
@@ -29,6 +29,13 @@ fMakeDirectory(sReleaseDirectory, { recursive: true });
 // @implements s-s796gw@b79ec78
 for (const sReleaseFile of ['manifest.json', 'smooth-list.js', 'smooth-list.css', 'settings.js', 'options.html', 'options.css', 'options.js', 'README.md']) {
   fCopyFile(fsJoin(sProjectRoot, sReleaseFile), fsJoin(sReleaseDirectory, sReleaseFile));
+}
+
+// @implements s-xpbnye@f4af9ac
+// @tested-by #t-e5ds3u
+if (process.env.GFS_DIAGNOSTICS === '1') {
+  const aDiagnosticsManifest = { ...aManifest, version_name: `${aManifest.version} Diagnostics` };
+  fWriteFile(fsJoin(sReleaseDirectory, 'manifest.json'), JSON.stringify(aDiagnosticsManifest, null, 2) + '\n');
 }
 
 const aZipResult = faSpawnSync('zip', ['-qr', sArchiveName, sReleaseDirectoryName], {

@@ -64,8 +64,8 @@ html[data-gsl-debug] [data-gsl-visual][data-gsl-debug-kind="reveal"] {
 }
 [data-gsl-debug-panel] {
   position: fixed !important;
-  right: 12px !important;
-  bottom: 12px !important;
+  left: 12px !important;
+  top: 8px !important;
   z-index: 2147483647 !important;
   max-width: calc(100vw - 24px) !important;
   box-sizing: border-box !important;
@@ -77,5 +77,13 @@ html[data-gsl-debug] [data-gsl-visual][data-gsl-debug-kind="reveal"] {
   font: 12px/1.4 monospace !important;
   white-space: pre-wrap !important;
   overflow-wrap: anywhere !important;
+  pointer-events: none !important;
+}
+[data-gsl-debug-press] {
+  position: fixed !important;
+  z-index: 2147483646 !important;
+  box-sizing: border-box !important;
+  border: 3px solid #ff344d !important;
+  box-shadow: 0 0 0 1px white, inset 0 0 0 1px white !important;
   pointer-events: none !important;
 }

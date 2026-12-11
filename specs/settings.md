@@ -29,3 +29,7 @@ Statement ids: complete
 * {#s-rvgmdq <m-m05ck8@ba79bc1} When visual diagnostics are enabled, the message list distinguishes a native row rolling up, a temporary removal copy, and a growing row by color without changing layout or hit targets.
 
 * {#s-uo4xxi <m-m05ck8@ba79bc1} The on-page diagnostic trace identifies input events, removal decisions, and the start of list animations using local row numbers without displaying message content or Gmail identifiers.
+
+* {#s-dg1k3o <m-bensi2@7086e75} When visual diagnostics are enabled, a fixed status panel is visible at the top of Gmail before the first interaction, even if the extension detects no message rows.
+
+* {#s-wbv3ds <m-bensi2@7086e75} When visual diagnostics are enabled, a pointer press leaves a visible marker at the original row position, or at the press position outside a recognized row, for at least three seconds even when Gmail immediately removes the target and no animation starts.

@@ -70,3 +70,7 @@ The mouse down events seem to be attached to its parents, not to the buttons dir
 
   Try adding obvious debug information (e.g. color the things differently) so I can report what's going on"
   Context: The deletion blanking and apparent duplicate roll-down persisted in 1.1.16. The user wants on-page diagnostics for reproducing those symptoms.
+
+* {#m-bensi2} USER: "I see NO colors at all: [Image #1]"
+  Follow-up: USER: "And nothing shows up in the javascript console"
+  Context: The screenshot from testing visual diagnostics in 1.1.17 shows a blank row-sized area in Gmail's Spam list with no colored animation markers.

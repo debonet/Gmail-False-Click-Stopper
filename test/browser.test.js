@@ -214,6 +214,53 @@ fBefore(async () => {
   aAssert.equal(await fpxEvaluate(`!!document.querySelector('[data-gsl-debug-panel]')`), false);
 });
 
+/* {#t-rill6l} */ test('diagnostics show startup and an unmatched press without an animation', async () => {
+  // @proves s-dg1k3o@938acff
+  // @proves s-wbv3ds@b60f0e1
+  const aInitial = await fpxEvaluate(`(async () => {
+    await chrome.storage.local.set({bDebug:true});
+    const ePanel = document.querySelector('[data-gsl-debug-panel]');
+    return ePanel && {text:ePanel.textContent,top:ePanel.getBoundingClientRect().top};
+  })()`);
+  try {
+    aAssert.match(aInitial?.text || '', /GFS .* diagnostics active/i);
+    aAssert.ok(aInitial.top < 25);
+    const aPress = await fpxEvaluate(`(() => {
+      const eTable = document.createElement('table');
+      eTable.innerHTML = '<tbody><tr><td><button aria-label="Delete">Delete</button></td></tr></tbody>';
+      document.body.append(eTable);
+      const eRow = eTable.querySelector('tr');
+      const aBounds = eRow.getBoundingClientRect();
+      eRow.querySelector('button').dispatchEvent(new PointerEvent('pointerdown', {bubbles:true}));
+      eTable.remove();
+      document.body.dispatchEvent(new PointerEvent('click', {bubbles:true}));
+      return {top:aBounds.top,width:aBounds.width};
+    })()`);
+    await fpDelay(3100);
+    const aState = await fpxEvaluate(`(() => {
+      const eMarker = document.querySelector('[data-gsl-debug-press]');
+      return {
+        marker: eMarker && getComputedStyle(eMarker).borderColor,
+        pointerEvents: eMarker && getComputedStyle(eMarker).pointerEvents,
+        top: eMarker && eMarker.getBoundingClientRect().top,
+        width: eMarker && eMarker.getBoundingClientRect().width,
+        text: document.querySelector('[data-gsl-debug-panel]').textContent,
+        animated: !!document.querySelector('[data-gsl-visual],[data-gsl-rollup]'),
+      };
+    })()`);
+    aAssert.equal(aState.marker, 'rgb(255, 52, 77)');
+    aAssert.equal(aState.pointerEvents, 'none');
+    aAssert.equal(aState.top, aPress.top);
+    aAssert.equal(aState.width, aPress.width);
+    aAssert.match(aState.text, /pointerdown: delete/);
+    aAssert.match(aState.text, /click: target outside message row/);
+    aAssert.equal(aState.animated, false);
+  } finally {
+    await fpxEvaluate(`chrome.storage.local.set({bDebug:false})`);
+  }
+  aAssert.equal(await fpxEvaluate(`!!document.querySelector('[data-gsl-debug-press]')`), false);
+});
+
 fAfter(async () => {
   if (aPage) aPage.close();
   if (aBrowser) {

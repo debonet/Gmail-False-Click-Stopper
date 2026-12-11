@@ -1,4 +1,4 @@
-/* Gmail False Click Stopper 1.1.17 */
+/* Gmail False Click Stopper 1.1.18 */
 (() => {
   'use strict';
   // @implements s-x6ew1e@bcc1514
@@ -37,11 +37,13 @@
   let sRoute = location.pathname + location.hash, idAnimationFrame = 0;
   let bInitialized = false;
   let bDebug = false, eDebugPanel, nDebugSequence = 0, nDebugRow = 0;
-  let eDebugPressedRow, msDebugPress = 0;
+  let eDebugPressedRow, msDebugPress = 0, eDebugPressMarker, idDebugPressTimer;
   const aDebugRowNumber = new WeakMap(), vsDebugLine = [];
   const sActionSelector = 'button,[role="button"],li[data-tooltip]';
   const sDebugPanelAttribute = 'data-gsl-debug-panel';
+  const sDebugPressAttribute = 'data-gsl-debug-press';
   const aSettingsApi = globalThis.GmailFalseClickSettings;
+  fSetDebug(aSettingsApi?.aDefaults.bDebug ?? false);
   if (aSettingsApi && globalThis.chrome?.storage?.onChanged) {
     const nInitialRevision = nSettingsRevision;
     aSettingsApi.fpaLoad().then(aSettings => {
@@ -64,27 +66,31 @@
       fSetDebug(aSettings.bDebug);
     });
   }
+  // @implements s-dg1k3o@938acff
   // @implements s-uo4xxi@4b4077a
+  // @tested-by #t-rill6l
   // @tested-by #t-81uy3s
   function fDebug(sMessage, eRow) {
-    if (!bDebug || !document.body) return;
+    if (!bDebug) return;
+    if (eRow && !aDebugRowNumber.has(eRow)) {
+      aDebugRowNumber.set(eRow, ++nDebugRow);
+    }
+    const sRow = eRow ? `R${aDebugRowNumber.get(eRow)} ` : '';
+    const sLine = `#${++nDebugSequence} ${Math.round(performance.now())}ms ${sRow}${sMessage}`;
+    console.info('[GFS]', sLine);
+    vsDebugLine.push(sLine);
+    if (vsDebugLine.length > 8) vsDebugLine.shift();
+    if (!document.body) return;
+    document.documentElement.setAttribute('data-gsl-debug', '');
     if (!eDebugPanel?.isConnected) {
       eDebugPanel = document.createElement('div');
       eDebugPanel.setAttribute(sDebugPanelAttribute, '');
       eDebugPanel.setAttribute('aria-hidden', 'true');
       document.body.append(eDebugPanel);
     }
-    if (eRow && !aDebugRowNumber.has(eRow)) {
-      aDebugRowNumber.set(eRow, ++nDebugRow);
-    }
-    const sRow = eRow ? `R${aDebugRowNumber.get(eRow)} ` : '';
-    const sLine = `#${++nDebugSequence} ${Math.round(performance.now())}ms ${sRow}${sMessage}`;
-    vsDebugLine.push(sLine);
-    if (vsDebugLine.length > 12) vsDebugLine.shift();
-    eDebugPanel.textContent = ['GFS 1.1.17 · Gmail diagnostics',
-      'Cyan: live rollup · Magenta: removal copy · Amber: reveal',
+    eDebugPanel.textContent = ['GFS 1.1.18 · Diagnostics active',
+      'Red: press · Cyan: rollup · Magenta: copy · Amber: reveal',
       ...vsDebugLine].join('\n');
-    console.info('[GFS]', sLine);
   }
   // @implements s-rvgmdq@38df55c
   // @tested-by #t-81uy3s
@@ -96,6 +102,8 @@
       fDebug('Visual diagnostics enabled');
     } else {
       eDebugPanel?.remove();
+      eDebugPressMarker?.remove();
+      clearTimeout(idDebugPressTimer);
       vsDebugLine.length = 0;
       eDebugPressedRow = undefined;
     }
@@ -104,18 +112,41 @@
     return ['aria-label', 'data-tooltip', 'title']
       .map(sAttribute => eAction.getAttribute(sAttribute)).filter(Boolean).join(' ');
   }
+  // @implements s-wbv3ds@b60f0e1
+  // @tested-by #t-rill6l
+  function fDebugMarkPress(aEvent, eRow) {
+    if (!document.body) return;
+    const aBounds = eRow?.getBoundingClientRect();
+    const bUseRow = aBounds?.width > 0 && aBounds?.height > 0;
+    eDebugPressMarker?.remove();
+    clearTimeout(idDebugPressTimer);
+    eDebugPressMarker = document.createElement('div');
+    eDebugPressMarker.setAttribute(sDebugPressAttribute, '');
+    eDebugPressMarker.setAttribute('aria-hidden', 'true');
+    Object.assign(eDebugPressMarker.style, {
+      left: `${bUseRow ? aBounds.left : aEvent.clientX - 12}px`,
+      top: `${bUseRow ? aBounds.top : aEvent.clientY - 12}px`,
+      width: `${bUseRow ? aBounds.width : 24}px`,
+      height: `${bUseRow ? aBounds.height : 24}px`,
+    });
+    document.body.append(eDebugPressMarker);
+    idDebugPressTimer = setTimeout(() => eDebugPressMarker.remove(), 4000);
+  }
   function fDebugInput(aEvent) {
     if (!bDebug) return;
     const eTarget = aEvent.target?.nodeType === 1 ? aEvent.target : null;
     const eAction = eTarget?.closest(sActionSelector);
     const eRow = eAction?.closest('tr') || eTarget?.closest(sRowSelector);
     if (aEvent.type === 'pointerdown') {
+      fDebugMarkPress(aEvent, eRow);
       eDebugPressedRow = eRow;
       msDebugPress = performance.now();
     }
     if (!eRow || fbExtensionOwned(eRow)) {
       if (eDebugPressedRow && performance.now() - msDebugPress < 2500) {
         fDebug(`${aEvent.type}: target outside message row`, eDebugPressedRow);
+      } else if (aEvent.type === 'pointerdown' || aEvent.type === 'click') {
+        fDebug(`${aEvent.type}: outside message row`);
       }
       return;
     }
@@ -127,7 +158,7 @@
   const fApplyStyle = (eElement, aStyle) => Object.assign(eElement.style, aStyle);
   const faBounds = eElement => eElement.getBoundingClientRect();
   const fbExtensionOwned = eNode => eNode?.nodeType === 1
-    && !!eNode.closest(`[${sGapAttribute}],[${sVisualAttribute}],[${sDebugPanelAttribute}]`);
+    && !!eNode.closest(`[${sGapAttribute}],[${sVisualAttribute}],[${sDebugPanelAttribute}],[${sDebugPressAttribute}]`);
   const fbMessageRow = eNode => eNode?.nodeType === 1
     && eNode.matches(sRowSelector) && !fbExtensionOwned(eNode);
   const fbVisible = eRow => {

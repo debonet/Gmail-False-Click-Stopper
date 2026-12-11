@@ -1,11 +1,11 @@
-# Gmail-False-Click-Stopper-1.1.17
+# Gmail-False-Click-Stopper-1.1.18
 
 A Chrome Manifest V3 extension that prevents accidental clicks when Gmail changes the message list underneath you. Subtle animations block clicks on newly arriving rows until their reveal finishes. It makes no network requests and stores only extension preferences locally.
 
 ## Update or install
 
 1. For an update, remove the old Gmail False Click Stopper card from `chrome://extensions` and delete its previously extracted version folder.
-2. Extract this ZIP. The enclosing folder is `Gmail-False-Click-Stopper-1.1.17`.
+2. Extract this ZIP. The enclosing folder is `Gmail-False-Click-Stopper-1.1.18`.
 3. Open `chrome://extensions`, enable Developer mode, choose Load unpacked, and select the new version folder containing `manifest.json`.
 4. Refresh Gmail.
 5. To adjust the animation timings, open the extension's Details page in `chrome://extensions`, then select Extension options.
@@ -25,4 +25,6 @@ Use the two controls on the Extension options page to set the incoming-row revea
 
 ## Visual diagnostics
 
-In Extension options, enable **Show visual diagnostics in Gmail** and save. Cyan marks the original row during rollup, magenta marks a temporary removal copy, and amber marks a growing row. The panel records recent events using temporary row numbers. After reproducing the issue, share a crop of the panel or copy the `[GFS]` lines from Chrome DevTools Console. The trace contains no message text or Gmail identifiers.
+In Extension options, enable **Show visual diagnostics in Gmail** and save. Builds labeled **Diagnostics** start with this option enabled on a fresh install. Look for **Diagnostics active** at the top of Gmail after refreshing the tab.
+
+Red marks where the press started and stays visible for four seconds. Cyan marks the original row during rollup, magenta marks a temporary removal copy, and amber marks a growing row. After reproducing the issue, share a crop of the panel or copy the `[GFS]` lines from Chrome DevTools Console. The trace uses temporary row numbers and contains no message text or Gmail identifiers.

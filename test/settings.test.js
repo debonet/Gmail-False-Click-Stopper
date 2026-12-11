@@ -7,7 +7,7 @@ const { test } = require('node:test');
 
 const sProjectRoot = fsResolve(__dirname, '..');
 
-function faLoadSettings(aStored = {}) {
+function faLoadSettings(aStored = {}, sVersionName) {
   const aMemory = { ...aStored };
   const aStorage = {
     get: async () => ({ ...aMemory }),
@@ -15,6 +15,7 @@ function faLoadSettings(aStored = {}) {
   };
   const aChrome = {
     storage: { local: aStorage },
+    runtime: { getManifest: () => ({ version_name: sVersionName }) },
   };
   const aContext = { chrome: aChrome, globalThis: null };
   aContext.globalThis = aContext;
@@ -23,6 +24,14 @@ function faLoadSettings(aStored = {}) {
   );
   return { api: aContext.GmailFalseClickSettings, memory: aMemory, storage: aStorage };
 }
+
+/* {#t-d8uka1} */ test('a diagnostics build enables tracing on a fresh install', async () => {
+  // @proves s-xpbnye@f4af9ac
+  const aSettings = faLoadSettings({}, '1.1.18 Diagnostics');
+  aAssert.equal((await aSettings.api.fpaLoad()).bDebug, true);
+  await aSettings.api.fpaSave({ bDebug: false });
+  aAssert.equal((await aSettings.api.fpaLoad()).bDebug, false);
+});
 
 /* {#t-ze4c50} */ test('animation settings expose bounded values and stable defaults', () => {
   // @proves s-ovygte@1ef819b
