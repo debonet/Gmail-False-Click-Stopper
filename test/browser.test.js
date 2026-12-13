@@ -455,6 +455,68 @@ fAfter(async () => {
   aAssert.deepEqual(aAfter,{calls:1,row:false,following:true});
 });
 
+/* {#t-qsk5g7} */ test('a replacement Delete control on the same thread receives one replay', async () => {
+  // @proves s-iqlu26@6c9ce0b
+  const aInitial = await fpxEvaluate(`(async () => {
+    await chrome.storage.local.set({msFade:300});
+    const eTable = document.createElement('table');
+    eTable.innerHTML = '<tbody><tr style="height:60px"><td><span class="bog"><span data-legacy-thread-id="replacement-thread">Original message</span></span><ul><li data-tooltip="Delete">Delete</li></ul></td></tr></tbody>';
+    document.body.append(eTable);
+    const eOld = eTable.querySelector('li');
+    const eNew = eOld.cloneNode(true);
+    window.replacementClicks = {original:0, replacement:0};
+    eOld.addEventListener('click', () => window.replacementClicks.original++);
+    document.documentElement.addEventListener('click', eEvent => {
+      if (eEvent.target === eNew) {
+        window.replacementClicks.replacement++;
+        eTable.remove();
+      }
+    }, true);
+    eOld.click();
+    eOld.replaceWith(eNew);
+    return {...window.replacementClicks, rolling:eNew.closest('tr').hasAttribute('data-gsl-rollup')};
+  })()`);
+  aAssert.deepEqual(aInitial, {original:0,replacement:0,rolling:true});
+  await fpDelay(450);
+  aAssert.deepEqual(await fpxEvaluate('window.replacementClicks'), {original:0,replacement:1});
+});
+
+/* {#t-gudedf} */ test('a recycled message row and ambiguous replacement controls cancel the pending deletion', async () => {
+  // @proves s-fw902p@b80bf71
+  const aInitial = await fpxEvaluate(`(async () => {
+    await chrome.storage.local.set({msFade:300});
+    const eTable = document.createElement('table');
+    eTable.id='replay-safety';
+    eTable.innerHTML = '<tbody><tr style="height:60px"><td><button aria-label="Delete">Delete</button><span data-legacy-thread-id="before">Before</span></td></tr><tr style="height:60px" data-legacy-thread-id="ambiguous"><td><button aria-label="Delete">Delete</button></td></tr></tbody>';
+    document.body.append(eTable);
+    window.unsafeReplayCalls = 0;
+    const [eRecycled,eAmbiguous] = eTable.querySelectorAll('button');
+    const fAction = () => window.unsafeReplayCalls++;
+    eRecycled.addEventListener('click',fAction);
+    eAmbiguous.addEventListener('click',fAction);
+    eRecycled.click();
+    eAmbiguous.click();
+    eTable.querySelector('span').outerHTML='<span data-legacy-thread-id="after">After</span>';
+    const vReplacement = Array.from({length:2},() => eAmbiguous.cloneNode(true));
+    vReplacement.forEach(eControl => eControl.addEventListener('click',fAction));
+    eAmbiguous.replaceWith(...vReplacement);
+    return eTable.querySelectorAll('[data-gsl-rollup]').length;
+  })()`);
+  aAssert.equal(aInitial,2);
+  await fpDelay(450);
+  const aRestored = await fpxEvaluate(`(() => {
+    const eTable = document.querySelector('#replay-safety');
+    const aState = {
+      calls:window.unsafeReplayCalls,
+      heights:[...eTable.rows].map(eRow=>eRow.getBoundingClientRect().height),
+      rolling:eTable.querySelectorAll('[data-gsl-rollup]').length,
+    };
+    eTable.remove();
+    return aState;
+  })()`);
+  aAssert.deepEqual(aRestored,{calls:0,heights:[60,60],rolling:0});
+});
+
 /* {#t-a3ntqz} */ test('content-script capture blocks Gmail delegated clicks across Chrome isolated worlds', async () => {
   // @proves s-4kdf1s@3494ec5
   // @proves s-lis5fp@9d15a44

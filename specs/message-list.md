@@ -42,4 +42,8 @@ Statement ids: complete
 
 * {#s-h7wjt5 <m-7jse29@5c638c1} Once the row has collapsed, the extension activates the requested Gmail action and restores the row's original height if Gmail does not remove it.
 
+* {#s-iqlu26 <m-6x1or7@bb2a344} If Gmail replaces the clicked Archive or Delete control during the removal animation, the extension replays the requested action once through the unique matching replacement control on the same row with the same thread identity.
+
+* {#s-fw902p <m-6x1or7@bb2a344,m-yd8rw1@3a6c88e} If a message row is reused for another thread or a replacement control cannot be identified unambiguously, the extension restores the row without replaying the removal action.
+
 * {#s-dmfk38 <m-uoybph@5ac10df} During a user-triggered deletion, a wrapped message row keeps its complete responsive content rendered in its original columns as the row rolls up; it does not blank or redraw with only some of its lines.

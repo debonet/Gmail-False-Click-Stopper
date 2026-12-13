@@ -111,3 +111,6 @@ The mouse down events seem to be attached to its parents, not to the buttons dir
 
   The readme should have a direct link to the current .zip file"
   Context: The user is referring to the public GitHub repository, the installable versioned ZIP, and the three-frame animation screenshot prepared for the Chrome Web Store listing.
+
+* {#m-6x1or7} USER: "It seems to have stopped working properly. Now the deleted item rolls up but then reappears, and doesn't actually get deleted"
+  Context: In Gmail False Click Stopper, an individual Delete click animates the row, but Gmail leaves the message in the list and the extension restores the row after the animation.

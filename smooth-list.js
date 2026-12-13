@@ -1,4 +1,4 @@
-/* Gmail False Click Stopper 1.1.21 */
+/* Gmail False Click Stopper 1.1.22 */
 (() => {
   'use strict';
   // @implements s-x6ew1e@bcc1514
@@ -88,7 +88,7 @@
       eDebugPanel.setAttribute('aria-hidden', 'true');
       document.body.append(eDebugPanel);
     }
-    eDebugPanel.textContent = ['GFS 1.1.21 · Diagnostics active',
+    eDebugPanel.textContent = ['GFS 1.1.22 · Diagnostics active',
       'Red: press · Cyan: rollup · Magenta: copy · Amber: reveal',
       ...vsDebugLine].join('\n');
   }
@@ -391,7 +391,7 @@
   // @tested-by #t-atcno8
   // @tested-by #t-tbvaqf
   // @tested-by #t-9rz5ed
-  function fStartRemovalRollup(eRow,eAction) {
+  function fStartRemovalRollup(eRow,eAction,sLabel) {
     if(aRemovalRollupByRow.has(eRow))return true;
     const rHeight=faBounds(eRow).height;
     if(rHeight<=1||rHeight>1000) {
@@ -400,6 +400,8 @@
     }
     const aRollupState={
       row:eRow,action:eAction,start:null,duration:msFade,
+      threadKey:faCanonicalIdentity(eRow)?.key ?? null,
+      label:sLabel,
       from:rHeight,height:rHeight,
       oldHeightValue:eRow.style.getPropertyValue('--gsl-height'),
       oldHeightPriority:eRow.style.getPropertyPriority('--gsl-height'),
@@ -456,6 +458,64 @@
       fSetHeight(aRollupState, aRollupState.from * rRemaining);
     }
   }
+  const fbEnabledAction = eAction => !eAction.disabled
+    && eAction.getAttribute('aria-disabled') !== 'true';
+
+  // @implements s-iqlu26@6c9ce0b
+  // @implements s-fw902p@b80bf71
+  // @tested-by #t-qsk5g7
+  // @tested-by #t-gudedf
+  function feReplayControl(aRollupState) {
+    const { row:eRow, action:eOriginal, threadKey:sThreadKey, label:sLabel } = aRollupState;
+    if ((faCanonicalIdentity(eRow)?.key ?? null) !== sThreadKey) {
+      fDebug('replay canceled: the row now represents a different or unknown thread', eRow);
+      return null;
+    }
+    const fbMatches = eControl => eControl.closest('tr') === eRow
+      && !fbExtensionOwned(eControl) && fbEnabledAction(eControl)
+      && fsActionLabel(eControl) === sLabel;
+    if (eOriginal.matches(sActionSelector) && fbMatches(eOriginal)) return eOriginal;
+    const veCandidate = sThreadKey
+      ? [...eRow.querySelectorAll(sActionSelector)].filter(fbMatches)
+      : [];
+    if (veCandidate.length === 1) return veCandidate[0];
+    fDebug('replay canceled: no unique matching control for the original thread', eRow);
+    return null;
+  }
+
+  // @implements s-iqlu26@6c9ce0b
+  // @implements s-fw902p@b80bf71
+  // @implements s-h7wjt5@82c1233
+  // @tested-by #t-qsk5g7
+  // @tested-by #t-gudedf
+  // @tested-by #t-atcno8
+  function fReplayRemoval(aRollupState,rNow) {
+    const eRow = aRollupState.row;
+    const eControl = feReplayControl(aRollupState);
+    if (!eControl) {
+      fRemoveRemovalRollup(aRollupState);
+      return;
+    }
+    if (bDebug) {
+      const rHeight = Math.round(faBounds(eRow).height);
+      const sControl = eControl === aRollupState.action ? 'connected' : 'replaced on same thread';
+      fDebug(`replay: row height ${rHeight}px, control ${sControl}`, eRow);
+    }
+    aRollupState.actionDispatched = true;
+    aRollupState.actionTime = rNow;
+    setCompletedRollupRow.add(eRow);
+    setReplayedAction.add(eControl);
+    try {
+      eControl.click();
+    } catch (aError) {
+      setCompletedRollupRow.delete(eRow);
+      fRemoveRemovalRollup(aRollupState);
+      console.warn('Gmail False Click Stopper: could not replay removal action',aError);
+    } finally {
+      setReplayedAction.delete(eControl);
+    }
+  }
+
   // @implements s-4kdf1s@3494ec5
   // @implements s-lis5fp@9d15a44
   // @tested-by #t-atcno8
@@ -483,12 +543,11 @@
     }
     const sLabel=fsActionLabel(eAction);
     if(!/(^|\b)(archive|delete|trash)(\b|$)/i.test(sLabel)
-        ||eAction.disabled
-        ||eAction.getAttribute('aria-disabled')==='true') {
+        ||!fbEnabledAction(eAction)) {
       fDebug('click passed: control is disabled or is not Archive/Delete', eRow);
       return;
     }
-    if(!fStartRemovalRollup(eRow,eAction))return;
+    if(!fStartRemovalRollup(eRow,eAction,sLabel))return;
     aEvent.preventDefault();
     aEvent.stopImmediatePropagation();
     const sAnimation = aRemovalRollupByRow.get(eRow).bFade ? 'fade' : 'rollup';
@@ -664,22 +723,7 @@
         }
       }
       if(rProgress>=1&&!aRollupState.actionDispatched) {
-        if (bDebug) {
-          const rHeight = Math.round(faBounds(aRollupState.row).height);
-          fDebug(`replay: row height ${rHeight}px, control ${aRollupState.action.isConnected ? 'connected' : 'detached'}`, aRollupState.row);
-        }
-        aRollupState.actionDispatched=true;
-        aRollupState.actionTime=rNow;
-        setCompletedRollupRow.add(aRollupState.row);
-        setReplayedAction.add(aRollupState.action);
-        try {
-          aRollupState.action.click();
-        } catch(aError) {
-          setReplayedAction.delete(aRollupState.action);
-          setCompletedRollupRow.delete(aRollupState.row);
-          fRemoveRemovalRollup(aRollupState);
-          console.warn('Gmail False Click Stopper: could not replay removal action',aError);
-        }
+        fReplayRemoval(aRollupState,rNow);
       }
       if(aRollupState.actionDispatched
           &&rNow-aRollupState.actionTime>1500) {
