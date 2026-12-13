@@ -114,3 +114,7 @@ The mouse down events seem to be attached to its parents, not to the buttons dir
 
 * {#m-6x1or7} USER: "It seems to have stopped working properly. Now the deleted item rolls up but then reappears, and doesn't actually get deleted"
   Context: In Gmail False Click Stopper, an individual Delete click animates the row, but Gmail leaves the message in the list and the extension restores the row after the animation.
+
+* {#m-slpow8} USER: "Same behavior"
+  Follow-up: USER: "Here's the data: [Image #1]"
+  Context: On 1.1.22, the diagnostic trace shows the first synthetic Delete click passing to Gmail followed 295 ms later by another synthetic Delete click on the same row. The extension blocked the second click because the rollup remained active, then restored the row's height.

@@ -1,4 +1,4 @@
-/* Gmail False Click Stopper 1.1.22 */
+/* Gmail False Click Stopper 1.1.23 */
 (() => {
   'use strict';
   // @implements s-x6ew1e@bcc1514
@@ -88,7 +88,7 @@
       eDebugPanel.setAttribute('aria-hidden', 'true');
       document.body.append(eDebugPanel);
     }
-    eDebugPanel.textContent = ['GFS 1.1.22 · Diagnostics active',
+    eDebugPanel.textContent = ['GFS 1.1.23 · Diagnostics active',
       'Red: press · Cyan: rollup · Magenta: copy · Amber: reveal',
       ...vsDebugLine].join('\n');
   }
@@ -518,8 +518,11 @@
 
   // @implements s-4kdf1s@3494ec5
   // @implements s-lis5fp@9d15a44
+  // @implements s-o97zrq@341e64f
+  // @implements s-awo5xy@e614c6a
   // @tested-by #t-atcno8
   // @tested-by #t-lypioi
+  // @tested-by #t-zf5deb
   function fHandleRemovalAction(aEvent) {
     const eTarget=aEvent.target?.nodeType===1?aEvent.target:null;
     const eAction=eTarget?.closest(sActionSelector);
@@ -531,7 +534,16 @@
       fDebug('replayed click passed to Gmail', eRow);
       return;
     }
-    if(aRemovalRollupByRow.has(eRow)) {
+    const aRollupState = aRemovalRollupByRow.get(eRow);
+    if(aRollupState) {
+      // Gmail can dispatch a second event while completing its delegated action.
+      if (aRollupState.actionDispatched && !aRollupState.bFollowUpPassed
+          && !aEvent.isTrusted && eAction && aRollupState.threadKey
+          && feReplayControl(aRollupState) === eAction) {
+        aRollupState.bFollowUpPassed = true;
+        fDebug('Gmail follow-up click passed', eRow);
+        return;
+      }
       fDebug('click blocked: rollup already active', eRow);
       aEvent.preventDefault();
       aEvent.stopImmediatePropagation();

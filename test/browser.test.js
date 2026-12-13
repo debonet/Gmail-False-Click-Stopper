@@ -432,6 +432,63 @@ fAfter(async () => {
   await fpDelay(2000);
 });
 
+/* {#t-zf5deb} */ test('Gmail can finish Delete with a delayed synthetic follow-up while other clicks stay blocked', async () => {
+  // @proves s-o97zrq@341e64f
+  // @proves s-awo5xy@e614c6a
+  const aPoint = await fpxEvaluate(`(async () => {
+    await chrome.storage.local.set({msFade:250});
+    const eTable = document.createElement('table');
+    eTable.id = 'follow-up-table';
+    eTable.style.cssText = 'position:fixed;top:30px;right:30px;z-index:9999;width:210px';
+    eTable.innerHTML = '<tbody><tr data-legacy-thread-id="follow-up-thread" style="display:block;height:60px;min-height:32px"><td><button aria-label="Delete">Delete</button><button aria-label="Archive">Archive</button></td></tr></tbody>';
+    document.body.append(eTable);
+    const [eDelete,eArchive] = eTable.querySelectorAll('button');
+    const aCalls = window.followUpCalls = {synthetic:0,trusted:0,archive:0};
+    eArchive.addEventListener('click', () => aCalls.archive++);
+    document.documentElement.addEventListener('click', eEvent => {
+      if (eEvent.target !== eDelete) return;
+      if (eEvent.isTrusted) {
+        aCalls.trusted++;
+        return;
+      }
+      if (++aCalls.synthetic === 1) {
+        eArchive.click();
+        setTimeout(() => {
+          eDelete.click();
+          eDelete.click();
+          if (aCalls.synthetic >= 2) eTable.remove();
+        }, 295);
+      }
+    }, {capture:true,signal:(window.followUpListeners = new AbortController()).signal});
+    const aBounds = eDelete.getBoundingClientRect();
+    return {x:aBounds.left+aBounds.width/2,y:aBounds.top+aBounds.height/2};
+  })()`);
+  const fpaClick = async () => {
+    await fpaCdpCommand('Input.dispatchMouseEvent',{type:'mousePressed',...aPoint,button:'left',clickCount:1});
+    await fpaCdpCommand('Input.dispatchMouseEvent',{type:'mouseReleased',...aPoint,button:'left',clickCount:1});
+  };
+  try {
+    await fpaClick();
+    aAssert.deepEqual(await fpxEvaluate('window.followUpCalls'),{synthetic:0,trusted:0,archive:0});
+    await fpxEvaluate(`new Promise((fResolve,fReject) => {
+      const nDeadline = performance.now()+1000;
+      function fCheck() {
+        if(window.followUpCalls.synthetic===1) fResolve();
+        else if(performance.now()>nDeadline) fReject(new Error('First replay did not arrive'));
+        else setTimeout(fCheck,10);
+      }
+      fCheck();
+    })`);
+    await fpaClick();
+    await fpDelay(370);
+    aAssert.deepEqual(await fpxEvaluate(`({
+      calls:window.followUpCalls,row:!!document.querySelector('#follow-up-table'),
+    })`),{calls:{synthetic:2,trusted:0,archive:0},row:false});
+  } finally {
+    await fpxEvaluate(`window.followUpListeners.abort(); document.querySelector('#follow-up-table')?.remove()`);
+  }
+});
+
 /* {#t-lypioi} */ test('a delegated HTML click on a tooltip list item waits for row rollup', async () => {
   // @proves s-lis5fp@9d15a44
   await fpxEvaluate(`chrome.storage.local.set({msGrow:100,msFade:600})`);

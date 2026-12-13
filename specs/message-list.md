@@ -46,4 +46,8 @@ Statement ids: complete
 
 * {#s-fw902p <m-6x1or7@bb2a344,m-yd8rw1@3a6c88e} If a message row is reused for another thread or a replacement control cannot be identified unambiguously, the extension restores the row without replaying the removal action.
 
+* {#s-o97zrq <m-slpow8@4ac6fbe} After forwarding a removal replay, the extension lets Gmail finish it by allowing one follow-up synthetic click on the verified control for the same action and thread while awaiting removal.
+
+* {#s-awo5xy <m-slpow8@4ac6fbe,m-yd8rw1@3a6c88e} While awaiting removal after replay, the extension blocks additional physical clicks on the collapsing row and synthetic clicks for other actions on that row.
+
 * {#s-dmfk38 <m-uoybph@5ac10df} During a user-triggered deletion, a wrapped message row keeps its complete responsive content rendered in its original columns as the row rolls up; it does not blank or redraw with only some of its lines.
